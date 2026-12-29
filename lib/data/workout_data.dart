@@ -1,7 +1,10 @@
 // lib/data/workout_data.dart
 import '../models/workout.dart';
 
-final List<WeeklyProgram> twelveWeekProgram = [
+const programLength = 12;
+
+/// Sessions written so far. Weeks without their own content repeat the last one.
+final List<WeeklyProgram> writtenWeeks = [
   // ─── WEEKS 1–4: FOUNDATION ───
   const WeeklyProgram(
     weekNumber: 1,
@@ -19,7 +22,7 @@ final List<WeeklyProgram> twelveWeekProgram = [
         day: 1,
         exerciseIds: [
           'pushup_standard',
-          'diamond_pushup',
+          'pushup_diamond',
           'pike_pushup',
           'plank'
         ],
@@ -70,7 +73,7 @@ final List<WeeklyProgram> twelveWeekProgram = [
         exerciseIds: [
           'pushup_standard',
           'pushup_decline',
-          'diamond_pushup',
+          'pushup_diamond',
           'pike_pushup',
           'plank'
         ],
@@ -146,7 +149,7 @@ final List<WeeklyProgram> twelveWeekProgram = [
           'burpee',
           'squat_bodyweight',
           'mountain_climber',
-          'diamond_pushup'
+          'pushup_diamond'
         ],
         estimatedMinutes: 30,
       ),
@@ -196,7 +199,7 @@ final List<WeeklyProgram> twelveWeekProgram = [
         day: 1,
         exerciseIds: [
           'pushup_decline',
-          'diamond_pushup',
+          'pushup_diamond',
           'pike_pushup',
           'plank'
         ],
@@ -222,7 +225,7 @@ final List<WeeklyProgram> twelveWeekProgram = [
         focus: 'Shoulders & Arms',
         week: 5,
         day: 3,
-        exerciseIds: ['pike_pushup', 'diamond_pushup', 'inverted_row', 'plank'],
+        exerciseIds: ['pike_pushup', 'pushup_diamond', 'inverted_row', 'plank'],
         estimatedMinutes: 40,
       ),
       WorkoutSession(
@@ -242,6 +245,35 @@ final List<WeeklyProgram> twelveWeekProgram = [
     ],
   ),
 ];
+
+/// Every week of the programme. Repeated weeks get their own session IDs, so
+/// they can be completed again.
+final List<WeeklyProgram> twelveWeekProgram = [
+  ...writtenWeeks,
+  for (var w = writtenWeeks.length + 1; w <= programLength; w++) _repeat(writtenWeeks.last, w),
+];
+
+String phaseOf(int week) => week <= 4 ? 'Foundation' : (week <= 8 ? 'Build' : 'Intensify');
+
+WeeklyProgram _repeat(WeeklyProgram source, int week) => WeeklyProgram(
+  weekNumber: week,
+  phase: phaseOf(week),
+  phaseDescription:
+      'This week repeats the week ${source.weekNumber} sessions. '
+      'Add reps, slow the tempo or shorten the rest to keep progressing.',
+  sessions: [
+    for (final s in source.sessions)
+      WorkoutSession(
+        id: 'w${week}_d${s.day}',
+        name: s.name,
+        focus: s.focus,
+        week: week,
+        day: s.day,
+        exerciseIds: s.exerciseIds,
+        estimatedMinutes: s.estimatedMinutes,
+      ),
+  ],
+);
 
 // Progression milestones
 final List<Map<String, dynamic>> progressionMilestones = [
@@ -263,7 +295,7 @@ final List<Map<String, dynamic>> progressionMilestones = [
     'week': 12,
     'title': 'Intensify Complete',
     'description':
-        'Significant physique transformation. You\'re in the top 20% of home trainers.',
+        'Significant physique transformation. Keep training to hold on to it.',
     'milestone': 'Diamond push-ups / Pistol squat negatives / 90-sec plank',
   },
 ];

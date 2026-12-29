@@ -213,7 +213,7 @@ final List<DayMealPlan> weeklyMealPlan = [
     meals: [
       mealLibrary[0], // eggs & oats
       mealLibrary[2], // muscle rice bowl
-      mealLibrary[4], // snack
+      mealLibrary[5], // snack
       mealLibrary[4], // egg bean stir fry
     ],
   ),
@@ -222,7 +222,7 @@ final List<DayMealPlan> weeklyMealPlan = [
     meals: [
       mealLibrary[1], // shake
       mealLibrary[3], // tuna plate
-      mealLibrary[5], // boiled eggs snack
+      mealLibrary[6], // boiled eggs snack
       mealLibrary[4], // egg bean stir fry
     ],
   ),
@@ -231,7 +231,7 @@ final List<DayMealPlan> weeklyMealPlan = [
     meals: [
       mealLibrary[0], // eggs & oats
       mealLibrary[2], // muscle rice bowl
-      mealLibrary[5], // boiled eggs
+      mealLibrary[6], // boiled eggs
       mealLibrary[4], // egg bean stir
     ],
   ),
@@ -240,7 +240,7 @@ final List<DayMealPlan> weeklyMealPlan = [
     meals: [
       mealLibrary[1], // shake
       mealLibrary[3], // tuna
-      mealLibrary[4], // pb banana
+      mealLibrary[5], // pb banana
       mealLibrary[4], // egg stir
     ],
   ),
@@ -249,7 +249,7 @@ final List<DayMealPlan> weeklyMealPlan = [
     meals: [
       mealLibrary[0], // eggs & oats
       mealLibrary[2], // muscle rice
-      mealLibrary[5], // boiled eggs
+      mealLibrary[6], // boiled eggs
       mealLibrary[4], // stir fry
     ],
   ),
@@ -258,7 +258,7 @@ final List<DayMealPlan> weeklyMealPlan = [
     meals: [
       mealLibrary[1], // shake
       mealLibrary[3], // tuna plate
-      mealLibrary[4], // pb banana
+      mealLibrary[5], // pb banana
       mealLibrary[2], // rice bowl (extra)
     ],
   ),
@@ -267,7 +267,7 @@ final List<DayMealPlan> weeklyMealPlan = [
     meals: [
       mealLibrary[0], // big breakfast
       mealLibrary[2], // rice bowl
-      mealLibrary[5], // boiled eggs
+      mealLibrary[6], // boiled eggs
       mealLibrary[4], // stir fry
     ],
   ),
@@ -313,7 +313,7 @@ final List<Map<String, String>> nutritionPrinciples = [
     'emoji': '😴',
     'description':
         'Growth hormone peaks during deep sleep. 7–9 hours of sleep isn\'t optional — '
-            'it\'s when most muscle growth happens. Poor sleep reduces gains by 40%.',
+            'it\'s when most muscle growth happens. Poor sleep makes recovery harder.',
     'tip': 'Eat a slow protein (peanut butter, eggs) before bed.',
   },
 ];

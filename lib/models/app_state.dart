@@ -1,68 +1,84 @@
-// lib/models/app_state.dart
 import 'package:flutter/foundation.dart';
-import '../models/workout.dart';
 
+import '../core/dates.dart';
+import '../data/repositories/repos.dart';
+import '../data/workout_data.dart';
+import 'profile.dart';
+import 'workout.dart';
+
+/// Programme progress and profile, always derived from saved data.
 class AppState extends ChangeNotifier {
-  int _currentWeek = 1;
-  int _totalWorkoutsCompleted = 0;
-  final List<CompletedWorkout> _completedWorkouts = [];
-  double _weightKg = 65.0;
-  String _userName = 'Athlete';
+  final Repos repos;
+  Profile? _profile;
+  List<CompletedWorkout> _workouts = const [];
 
-  int get currentWeek => _currentWeek;
-  int get totalWorkoutsCompleted => _totalWorkoutsCompleted;
-  List<CompletedWorkout> get completedWorkouts => _completedWorkouts;
-  double get weightKg => _weightKg;
-  String get userName => _userName;
+  AppState(this.repos) {
+    repos.addListener(_reload);
+  }
 
-  // Protein target: 2g per kg bodyweight
-  double get dailyProteinTarget => _weightKg * 2.0;
-  // Calorie target: 40 cal per kg + 500 surplus
-  double get dailyCalorieTarget => _weightKg * 40 + 500;
+  static Future<AppState> load(Repos repos) async {
+    final s = AppState(repos);
+    await s.refresh();
+    return s;
+  }
 
-  void completeWorkout(String sessionId, int durationMinutes) {
-    _completedWorkouts.add(CompletedWorkout(
-      sessionId: sessionId,
-      completedAt: DateTime.now(),
-      durationMinutes: durationMinutes,
-    ));
-    _totalWorkoutsCompleted++;
+  Future<void> refresh() async {
+    _profile = await repos.profile.load();
+    _workouts = await repos.workouts.all();
+    notifyListeners();
+  }
 
-    // Auto-advance week every 3 completed workouts (simplified)
-    if (_totalWorkoutsCompleted % 3 == 0 && _currentWeek < 12) {
-      _currentWeek++;
+  void _reload() {
+    refresh().catchError((Object e, StackTrace s) {
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s));
+    });
+  }
+
+  @override
+  void dispose() {
+    repos.removeListener(_reload);
+    super.dispose();
+  }
+
+  Profile? get profile => _profile;
+  bool get needsSetup => _profile == null;
+  String get userName => _profile?.name ?? 'Athlete';
+
+  List<CompletedWorkout> get completedWorkouts => _workouts;
+  int get totalWorkoutsCompleted => _workouts.length;
+
+  bool _weekDone(int week) =>
+      twelveWeekProgram[week - 1].sessions.every((s) => isWorkoutCompleted(s.id));
+
+  /// Weeks finished in order. A week is finished when all its sessions are.
+  int get weeksCompleted {
+    var w = 0;
+    while (w < programLength && _weekDone(w + 1)) {
+      w++;
     }
-
-    notifyListeners();
+    return w;
   }
 
-  void updateWeight(double kg) {
-    _weightKg = kg;
-    notifyListeners();
+  int get currentWeek => (weeksCompleted + 1).clamp(1, programLength);
+  bool get programmeComplete => weeksCompleted == programLength;
+  double get overallProgressPercent => weeksCompleted / programLength;
+  String get currentPhase => phaseOf(currentWeek);
+  WeeklyProgram get currentProgram => twelveWeekProgram[currentWeek - 1];
+
+  bool isWorkoutCompleted(String sessionId) => _workouts.any((w) => w.sessionId == sessionId);
+
+  /// Next unfinished session, or null when the programme is complete.
+  WorkoutSession? get nextSession {
+    for (final s in currentProgram.sessions) {
+      if (!isWorkoutCompleted(s.id)) return s;
+    }
+    return null;
   }
 
-  void updateName(String name) {
-    _userName = name;
-    notifyListeners();
-  }
+  int get workoutsThisWeek => workoutsInWeekOf(DateTime.now());
 
-  bool isWorkoutCompleted(String sessionId) {
-    return _completedWorkouts.any((w) => w.sessionId == sessionId);
+  int workoutsInWeekOf(DateTime now) {
+    final start = startOfWeek(now);
+    return _workouts.where((w) => !w.completedAt.isBefore(start)).length;
   }
-
-  int get workoutsThisWeek {
-    final now = DateTime.now();
-    final weekStart = now.subtract(Duration(days: now.weekday - 1));
-    return _completedWorkouts
-        .where((w) => w.completedAt.isAfter(weekStart))
-        .length;
-  }
-
-  String get currentPhase {
-    if (_currentWeek <= 4) return 'Foundation';
-    if (_currentWeek <= 8) return 'Build';
-    return 'Intensify';
-  }
-
-  double get overallProgressPercent => (_currentWeek - 1) / 12;
 }
