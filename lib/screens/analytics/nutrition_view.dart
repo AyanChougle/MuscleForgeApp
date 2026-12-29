@@ -104,13 +104,13 @@ class _NutritionViewState extends State<NutritionView> {
           _Pair('${whole(avg.calories)} kcal', 'average per day', '${whole(avg.protein)} g', 'average protein'),
         Panel(
           children: [
-            Row(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    _protein ? 'Protein by day' : 'Calories by day',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                  ),
+                Text(
+                  _protein ? 'Protein by day' : 'Calories by day',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: AppTheme.lime),
