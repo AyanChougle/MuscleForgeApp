@@ -35,13 +35,20 @@ class WeeklyProgram {
 }
 
 class CompletedWorkout {
+  /// Created when the workout starts, so finishing twice stores it once.
+  final String clientId;
   final String sessionId;
+  final int week;
   final DateTime completedAt;
   final int durationMinutes;
+  final int setsCompleted;
 
   const CompletedWorkout({
+    required this.clientId,
     required this.sessionId,
+    required this.week,
     required this.completedAt,
     required this.durationMinutes,
+    required this.setsCompleted,
   });
 }

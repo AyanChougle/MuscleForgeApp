@@ -1,113 +1,190 @@
-// lib/theme/app_theme.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+/// Semantic colour tokens. Screens use these names, never raw hex values.
 class AppTheme {
-  // Palette: dark industrial + electric orange accent
-  static const Color bg = Color(0xFF0D0D0D);
-  static const Color surface = Color(0xFF1A1A1A);
-  static const Color card = Color(0xFF222222);
-  static const Color accent = Color(0xFFFF5722);
-  static const Color accentLight = Color(0xFFFF8A65);
-  static const Color success = Color(0xFF4CAF50);
-  static const Color textPrimary = Color(0xFFF5F5F5);
-  static const Color textSecondary = Color(0xFF9E9E9E);
-  static const Color divider = Color(0xFF2C2C2C);
+  static const Color bg = Color(0xFFF5F6F2);
+  static const Color card = Color(0xFFFFFFFF);
+  static const Color surface = card;
+  static const Color textPrimary = Color(0xFF171A18);
+  static const Color textSecondary = Color(0xFF5F655C);
+  static const Color divider = Color(0xFFE5E8E1);
+  static const Color outline = Color(0xFF868C82);
 
-  static ThemeData get dark {
+  /// Fills only, under dark text or on a dark track. 1.3:1 on white.
+  static const Color lime = Color(0xFFB7F34A);
+
+  /// Emphasis on light surfaces: selected chips, headings, dark buttons.
+  static const Color accent = textPrimary;
+
+  static const Color panel = Color(0xFF202521);
+  static const Color onPanel = Color(0xFFFFFFFF);
+  static const Color onPanelMuted = Color(0xFFC9CEC5);
+  static const Color emptyTrack = Color(0xFF3B423C);
+
+  static const Color success = Color(0xFF3F6212);
+  static const Color error = Color(0xFFD94B45);
+  static const Color errorText = Color(0xFFBF3A34);
+
+  static ThemeData get light {
+    const scheme = ColorScheme(
+      brightness: Brightness.light,
+      primary: textPrimary,
+      onPrimary: Colors.white,
+      secondary: lime,
+      onSecondary: textPrimary,
+      error: errorText,
+      onError: Colors.white,
+      surface: card,
+      onSurface: textPrimary,
+      onSurfaceVariant: textSecondary,
+      outline: outline,
+      outlineVariant: divider,
+    );
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    final button = barlow(fontSize: 16, fontWeight: FontWeight.w600);
     return ThemeData(
-      brightness: Brightness.dark,
+      useMaterial3: true,
+      fontFamily: 'Barlow',
+      colorScheme: scheme,
       scaffoldBackgroundColor: bg,
-      colorScheme: const ColorScheme.dark(
-        primary: accent,
-        secondary: accentLight,
-        surface: surface,
-      ),
+      dividerColor: divider,
+      splashFactory: InkRipple.splashFactory,
       textTheme: TextTheme(
-        displayLarge: GoogleFonts.barlow(
-          fontSize: 48,
-          fontWeight: FontWeight.w900,
-          color: textPrimary,
-          letterSpacing: -1,
-        ),
-        displayMedium: GoogleFonts.barlow(
-          fontSize: 36,
-          fontWeight: FontWeight.w800,
-          color: textPrimary,
-          letterSpacing: -0.5,
-        ),
-        headlineLarge: GoogleFonts.barlow(
-          fontSize: 28,
-          fontWeight: FontWeight.w700,
-          color: textPrimary,
-        ),
-        headlineMedium: GoogleFonts.barlow(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: textPrimary,
-        ),
-        titleLarge: GoogleFonts.barlow(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: textPrimary,
-        ),
-        bodyLarge: GoogleFonts.sourceCodePro(
-          fontSize: 15,
-          color: textPrimary,
-        ),
-        bodyMedium: GoogleFonts.sourceCodePro(
-          fontSize: 13,
-          color: textSecondary,
-        ),
-        labelLarge: GoogleFonts.barlow(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: textPrimary,
-          letterSpacing: 1.5,
-        ),
+        displaySmall: barlow(fontSize: 32, fontWeight: FontWeight.w700, height: 1.1),
+        headlineSmall: barlow(fontSize: 26, fontWeight: FontWeight.w600, height: 1.15),
+        titleLarge: barlow(fontSize: 26, fontWeight: FontWeight.w600),
+        titleMedium: barlow(fontSize: 18, fontWeight: FontWeight.w600),
+        bodyLarge: barlow(fontSize: 16),
+        bodyMedium: barlow(fontSize: 15),
+        bodySmall: barlow(fontSize: 13, color: textSecondary),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.barlow(
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          color: textPrimary,
-          letterSpacing: -0.5,
-        ),
+        titleTextStyle: barlow(fontSize: 24, fontWeight: FontWeight.w600),
         iconTheme: const IconThemeData(color: textPrimary),
       ),
       cardTheme: CardThemeData(
         color: card,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: divider, width: 1),
+          side: const BorderSide(color: divider),
         ),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: surface,
-        selectedItemColor: accent,
-        unselectedItemColor: textSecondary,
-        type: BottomNavigationBarType.fixed,
-        elevation: 0,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: lime,
+          foregroundColor: textPrimary,
+          disabledBackgroundColor: divider,
+          disabledForegroundColor: textSecondary,
+          minimumSize: const Size(64, 52),
+          shape: shape,
+          textStyle: button,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: accent,
+          backgroundColor: textPrimary,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+          elevation: 0,
+          minimumSize: const Size(64, 52),
+          shape: shape,
+          textStyle: button,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: card,
+          foregroundColor: textPrimary,
+          side: const BorderSide(color: outline),
+          minimumSize: const Size(64, 52),
+          shape: shape,
+          textStyle: button,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: textPrimary,
+          minimumSize: const Size(48, 48),
+          textStyle: barlow(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: card,
+        border: _border(outline),
+        enabledBorder: _border(outline),
+        focusedBorder: _border(textPrimary, 2),
+        errorBorder: _border(errorText, 2),
+        focusedErrorBorder: _border(errorText, 2),
+        errorStyle: barlow(fontSize: 13, color: errorText),
+        labelStyle: barlow(fontSize: 15, color: textSecondary),
+        hintStyle: barlow(fontSize: 15, color: textSecondary),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? lime : Colors.white,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? panel : outline,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: panel,
+        contentTextStyle: barlow(fontSize: 15, color: Colors.white),
+        actionTextColor: lime,
+      ),
+      dialogTheme: const DialogThemeData(backgroundColor: card),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: card,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: lime,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (s) => IconThemeData(
+            color: s.contains(WidgetState.selected) ? textPrimary : textSecondary,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          textStyle: GoogleFonts.barlow(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1,
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (s) => barlow(
+            fontSize: 12,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+            color: s.contains(WidgetState.selected) ? textPrimary : textSecondary,
           ),
         ),
       ),
     );
   }
+
+  static OutlineInputBorder _border(Color c, [double w = 1]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(color: c, width: w),
+  );
 }
+
+/// Barlow with fixed-width figures, bundled so it works offline.
+TextStyle barlow({
+  double? fontSize,
+  FontWeight? fontWeight,
+  Color? color = AppTheme.textPrimary,
+  double? letterSpacing,
+  double? height,
+}) => TextStyle(
+  fontFamily: 'Barlow',
+  fontSize: fontSize,
+  fontWeight: fontWeight,
+  color: color,
+  letterSpacing: letterSpacing,
+  height: height,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);

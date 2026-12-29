@@ -1,617 +1,172 @@
-// lib/screens/nutrition_screen.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+
+import '../core/dates.dart';
+import '../core/format.dart';
+import '../core/ids.dart';
 import '../data/nutrition_data.dart';
+import '../data/repositories/repos.dart';
+import '../models/food_log.dart';
 import '../models/meal.dart';
-import '../models/app_state.dart';
-import '../theme/app_theme.dart';
+import '../services/nutrition_service.dart';
+import '../widgets/common.dart';
+import '../widgets/data_view.dart';
 
-class NutritionScreen extends StatefulWidget {
-  const NutritionScreen({super.key});
-
-  @override
-  State<NutritionScreen> createState() => _NutritionScreenState();
-}
-
-class _NutritionScreenState extends State<NutritionScreen>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabs;
+/// Weekly meal plan, meal library and nutrition science.
+class NutritionScreen extends StatelessWidget {
+  final int initialTab;
+  const NutritionScreen({super.key, this.initialTab = 0});
 
   @override
-  void initState() {
-    super.initState();
-    _tabs = TabController(length: 3, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabs.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final state = context.watch<AppState>();
-
-    return Scaffold(
-      backgroundColor: AppTheme.bg,
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 3,
+    initialIndex: initialTab,
+    child: Scaffold(
       appBar: AppBar(
-        backgroundColor: AppTheme.bg,
-        title: const Text('NUTRITION HQ'),
-        bottom: TabBar(
-          controller: _tabs,
-          indicatorColor: AppTheme.accent,
-          labelColor: AppTheme.accent,
-          unselectedLabelColor: AppTheme.textSecondary,
-          labelStyle:
-              GoogleFonts.barlow(fontWeight: FontWeight.w700, fontSize: 12),
-          tabs: const [
-            Tab(text: 'MEAL PLAN'),
-            Tab(text: 'MEAL LIBRARY'),
-            Tab(text: 'SCIENCE'),
-          ],
+        title: const Text('Plans and learning'),
+        bottom: const TabBar(
+          tabs: [Tab(text: 'Meal plan'), Tab(text: 'Library'), Tab(text: 'Science')],
         ),
       ),
-      body: TabBarView(
-        controller: _tabs,
-        children: [
-          _MealPlanTab(state: state),
-          _MealLibraryTab(),
-          _ScienceTab(),
-        ],
-      ),
-    );
-  }
+      body: const TabBarView(children: [_Plan(), _Library(), _Science()]),
+    ),
+  );
 }
 
-// ─────────────────────────────────────────────────────
-class _MealPlanTab extends StatefulWidget {
-  final AppState state;
-  const _MealPlanTab({required this.state});
+class _Plan extends StatefulWidget {
+  const _Plan();
 
   @override
-  State<_MealPlanTab> createState() => _MealPlanTabState();
+  State<_Plan> createState() => _PlanState();
 }
 
-class _MealPlanTabState extends State<_MealPlanTab> {
-  int _selectedDayIndex = 0;
+class _PlanState extends State<_Plan> {
+  int _day = DateTime.now().weekday - 1;
 
   @override
   Widget build(BuildContext context) {
-    final dayPlan = weeklyMealPlan[_selectedDayIndex];
-
-    return Column(
+    final plan = weeklyMealPlan[_day];
+    return PageBody(
       children: [
-        // Daily targets
-        Container(
-          padding: const EdgeInsets.all(16),
-          margin: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppTheme.divider),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ChoicePills(
+          choices: [
+            for (final (i, d) in weeklyMealPlan.indexed) Choice(i, d.day.substring(0, 3)),
+          ],
+          selected: _day,
+          onChanged: (d) => setState(() => _day = d),
+        ),
+        DataView(
+          load: (r) => r.profile.targetFor(dateOnly(DateTime.now())),
+          builder: (context, t) => Panel(
             children: [
-              Text(
-                'YOUR DAILY TARGETS',
-                style: GoogleFonts.barlow(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.accent,
-                  letterSpacing: 2,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  _TargetStat(
-                    label: 'Calories',
-                    value: '${widget.state.dailyCalorieTarget.toInt()}',
-                    unit: 'kcal',
-                    color: AppTheme.accent,
-                  ),
-                  _TargetStat(
-                    label: 'Protein',
-                    value: '${widget.state.dailyProteinTarget.toInt()}',
-                    unit: 'g',
-                    color: Colors.blue,
-                  ),
-                  _TargetStat(
-                    label: 'Body Weight',
-                    value: '${widget.state.weightKg.toInt()}',
-                    unit: 'kg',
-                    color: AppTheme.success,
-                  ),
-                ],
+              Reading(
+                label: '${plan.day} plan',
+                value: whole(plan.totalCalories),
+                unit: 'kcal',
+                right: '${whole(plan.totalProtein)} g protein',
+                rightMuted: 'Your target: ${whole(t.calories)} kcal, ${whole(t.protein)} g',
               ),
             ],
           ),
         ),
-
-        // Day selector
-        SizedBox(
-          height: 48,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: weeklyMealPlan.length,
-            itemBuilder: (context, i) {
-              final selected = i == _selectedDayIndex;
-              return GestureDetector(
-                onTap: () => setState(() => _selectedDayIndex = i),
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: selected ? AppTheme.accent : AppTheme.card,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: selected ? AppTheme.accent : AppTheme.divider,
-                    ),
-                  ),
-                  child: Text(
-                    weeklyMealPlan[i].day.substring(0, 3).toUpperCase(),
-                    style: GoogleFonts.barlow(
-                      fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : AppTheme.textSecondary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-
-        // Macros summary
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: Row(
-            children: [
-              _MacroBadge(
-                '${dayPlan.totalCalories} kcal',
-                Icons.local_fire_department,
-                AppTheme.accent,
-              ),
-              const SizedBox(width: 8),
-              _MacroBadge(
-                '${dayPlan.totalProtein.toInt()}g protein',
-                Icons.fitness_center,
-                Colors.blue,
-              ),
-              const SizedBox(width: 8),
-              _MacroBadge(
-                '≈\$${dayPlan.totalCost.toStringAsFixed(2)}',
-                Icons.attach_money,
-                AppTheme.success,
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        // Meals list
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: dayPlan.meals.length,
-            itemBuilder: (context, i) => _MealCard(meal: dayPlan.meals[i]),
-          ),
-        ),
+        for (final m in plan.meals) MealCard(m),
+        const Note('This is a sample plan. Costs are rough estimates in US dollars.'),
       ],
     );
   }
 }
 
-class _TargetStat extends StatelessWidget {
-  final String label, value, unit;
-  final Color color;
-  const _TargetStat(
-      {required this.label,
-      required this.value,
-      required this.unit,
-      required this.color});
+class _Library extends StatelessWidget {
+  const _Library();
 
   @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          RichText(
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: value,
-                  style: GoogleFonts.barlow(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: color,
-                  ),
-                ),
-                TextSpan(
-                  text: unit,
-                  style: GoogleFonts.barlow(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: color.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            label,
-            style: GoogleFonts.sourceCodePro(
-              fontSize: 10,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageBody(
+    children: [
+      for (final (type, title) in const [
+        ('breakfast', 'Breakfast'),
+        ('lunch', 'Lunch'),
+        ('snack', 'Snacks'),
+        ('dinner', 'Dinner'),
+      ]) ...[
+        SectionTitle(title),
+        for (final m in mealLibrary.where((m) => m.mealType == type)) MealCard(m),
+      ],
+    ],
+  );
 }
 
-class _MacroBadge extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  const _MacroBadge(this.label, this.icon, this.color);
+class _Science extends StatelessWidget {
+  const _Science();
 
   @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => PageBody(
+    children: [
+      for (final p in nutritionPrinciples)
+        AppCard(
           children: [
-            Icon(icon, size: 12, color: color),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: GoogleFonts.barlow(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
+            SectionTitle(p['title']!),
+            Text(p['description']!),
+            Text(p['tip']!, style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
         ),
-      ),
-    );
-  }
+      const Note('General information, not medical advice.'),
+    ],
+  );
 }
 
-class _MealCard extends StatefulWidget {
+class MealCard extends StatelessWidget {
   final Meal meal;
-  const _MealCard({required this.meal});
+  const MealCard(this.meal, {super.key});
 
-  @override
-  State<_MealCard> createState() => _MealCardState();
-}
-
-class _MealCardState extends State<_MealCard> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = widget.meal;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.divider),
-      ),
-      child: Column(
-        children: [
-          GestureDetector(
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Text(m.emoji, style: const TextStyle(fontSize: 32)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          m.name,
-                          style: GoogleFonts.barlow(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          '${m.calories} kcal  •  ${m.proteinG.toInt()}g protein  •  ⏱️ ${m.prepMinutes}min',
-                          style: GoogleFonts.sourceCodePro(
-                            fontSize: 11,
-                            color: AppTheme.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        '\$${m.estimatedCost.toStringAsFixed(2)}',
-                        style: GoogleFonts.barlow(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.success,
-                        ),
-                      ),
-                      Text(
-                        m.mealType.toUpperCase(),
-                        style: GoogleFonts.barlow(
-                          fontSize: 10,
-                          color: AppTheme.textSecondary,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    _expanded ? Icons.expand_less : Icons.expand_more,
-                    color: AppTheme.textSecondary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_expanded) ...[
-            const Divider(color: AppTheme.divider, height: 1),
-            Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Ingredients
-                  Text(
-                    'INGREDIENTS',
-                    style: GoogleFonts.barlow(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.accent,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ...m.ingredients.map((ing) => Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '• ${ing.name}',
-                              style: GoogleFonts.sourceCodePro(
-                                fontSize: 12,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
-                            Text(
-                              ing.amount,
-                              style: GoogleFonts.sourceCodePro(
-                                fontSize: 12,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )),
-                  const SizedBox(height: 14),
-
-                  // Instructions
-                  Text(
-                    'INSTRUCTIONS',
-                    style: GoogleFonts.barlow(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.accent,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  ...m.instructions.asMap().entries.map((e) => Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${e.key + 1}. ',
-                              style: GoogleFonts.barlow(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.accent,
-                              ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                e.value,
-                                style: GoogleFonts.sourceCodePro(
-                                  fontSize: 12,
-                                  color: AppTheme.textSecondary,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )),
-                  const SizedBox(height: 12),
-
-                  // Why It Helps
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0D1A0D),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: AppTheme.success.withValues(alpha: 0.2)),
-                    ),
-                    child: Text(
-                      '🔬 ${m.whyItHelps}',
-                      style: GoogleFonts.sourceCodePro(
-                        fontSize: 11,
-                        color: AppTheme.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────
-class _MealLibraryTab extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final types = ['breakfast', 'lunch', 'dinner', 'snack'];
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: types.map((type) {
-        final meals = mealLibrary.where((m) => m.mealType == type).toList();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                type.toUpperCase(),
-                style: GoogleFonts.barlow(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.accent,
-                  letterSpacing: 3,
-                ),
-              ),
-            ),
-            ...meals.map((m) => _MealCard(meal: m)),
-          ],
-        );
-      }).toList(),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────
-class _ScienceTab extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text(
-          'THE SCIENCE OF MUSCLE GAIN',
-          style: GoogleFonts.barlow(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: AppTheme.textPrimary,
-          ),
+  Future<void> _log(BuildContext context) async {
+    final now = DateTime.now();
+    final type = MealType.of(meal.mealType);
+    final ok = await guard(
+      context,
+      () => context.read<Repos>().logs.add(
+        FoodLog(
+          clientId: newId(),
+          name: meal.name,
+          quantity: 1,
+          unit: 'meal',
+          nutrients: Nutrients(meal.calories.toDouble(), meal.proteinG, meal.carbsG, meal.fatG),
+          meal: type,
+          day: dateOnly(now),
+          loggedAt: now,
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Understanding WHY you eat what you eat makes you consistent.',
-          style: GoogleFonts.sourceCodePro(
-            fontSize: 12,
-            color: AppTheme.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 20),
-        ...nutritionPrinciples.map((p) => _PrincipleCard(principle: p)),
-      ],
+      ),
     );
+    if (ok && context.mounted) {
+      toast(context, "${meal.name} added to today's ${type.label.toLowerCase()}");
+    }
   }
-}
-
-class _PrincipleCard extends StatelessWidget {
-  final Map<String, String> principle;
-  const _PrincipleCard({required this.principle});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    const bold = TextStyle(fontWeight: FontWeight.w600);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        shape: const Border(),
+        leading: ExcludeSemantics(child: Text(meal.emoji, style: const TextStyle(fontSize: 28))),
+        title: Text(meal.name, style: bold),
+        subtitle: Note(
+          '${meal.calories} kcal, ${whole(meal.proteinG)} g protein, ${meal.prepMinutes} min, '
+          'about \$${meal.estimatedCost.toStringAsFixed(2)}',
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Text(principle['emoji']!, style: const TextStyle(fontSize: 28)),
-              const SizedBox(width: 12),
-              Text(
-                principle['title']!,
-                style: GoogleFonts.barlow(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            principle['description']!,
-            style: GoogleFonts.sourceCodePro(
-              fontSize: 13,
-              color: AppTheme.textSecondary,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppTheme.accent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.accent.withValues(alpha: 0.2)),
-            ),
-            child: Row(
-              children: [
-                const Text('💡 ', style: TextStyle(fontSize: 14)),
-                Expanded(
-                  child: Text(
-                    principle['tip']!,
-                    style: GoogleFonts.barlow(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.accentLight,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const Text('Ingredients', style: bold),
+          for (final i in meal.ingredients) Text('${i.name}, ${i.amount}'),
+          const SizedBox(height: 12),
+          const Text('Steps', style: bold),
+          for (final (i, s) in meal.instructions.indexed) Text('${i + 1}. $s'),
+          const SizedBox(height: 12),
+          const Text('Why it helps', style: bold),
+          Text(meal.whyItHelps),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: () => _log(context), child: const Text('Log this meal today')),
         ],
       ),
     );
