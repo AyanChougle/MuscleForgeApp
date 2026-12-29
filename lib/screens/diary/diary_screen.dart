@@ -315,6 +315,7 @@ class _Meal extends StatelessWidget {
           action: logs.isEmpty
               ? null
               : Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
                       tooltip: 'Copy ${meal.label.toLowerCase()} to another day',

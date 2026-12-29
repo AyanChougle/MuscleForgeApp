@@ -148,34 +148,53 @@ class InfoRow extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        child: Row(
-          spacing: 12,
-          children: [
-            ?leading,
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  if (subtitle != null) Text(subtitle!, style: _small),
-                ],
-              ),
-            ),
-            ?trailing,
-            if (trailing == null && onTap != null) const Icon(Icons.chevron_right),
-          ],
+  Widget build(BuildContext context) {
+    final end = trailing ?? (onTap == null ? null : const Icon(Icons.chevron_right));
+    // With large text, amounts and buttons move below the words.
+    final stack = trailing != null && trailing is! Switch && largeText(context);
+    final row = Row(
+      spacing: 12,
+      children: [
+        ?leading,
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              if (subtitle != null) Text(subtitle!, style: _small),
+            ],
+          ),
+        ),
+        if (!stack) ?end,
+      ],
+    );
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: stack
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 6,
+                  children: [
+                    row,
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(fit: BoxFit.scaleDown, child: end),
+                    ),
+                  ],
+                )
+              : row,
         ),
       ),
-    ),
-  );
+    );
+  }
 }
+
+bool largeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 13;
 
 class SectionTitle extends StatelessWidget {
   final String title;
@@ -184,16 +203,23 @@ class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key, this.note, this.action});
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 12,
     children: [
-      Expanded(
-        child: Semantics(
-          header: true,
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
-        ),
+      Semantics(
+        header: true,
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
       ),
-      if (note != null) Text(note!, style: _small),
-      ?action,
+      if (note != null || action != null)
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (note != null) Flexible(child: Text(note!, style: _small)),
+            ?action,
+          ],
+        ),
     ],
   );
 }

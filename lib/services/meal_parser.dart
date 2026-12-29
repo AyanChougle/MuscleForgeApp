@@ -63,8 +63,7 @@ List<ParsedFood> parseMeal(String text) {
       .replaceAll(RegExp(r'[.!?](?!\d)'), ',');
   final parts = clean.split(RegExp(r',(?!\d)|;|\n|\+|&|\s(?:and|plus|aur|और)\s'));
   return [
-    for (final p in parts)
-      if (_parsePart(p.trim()) case final f?) f,
+    for (final p in parts) ?_parsePart(p.trim()),
   ];
 }
 

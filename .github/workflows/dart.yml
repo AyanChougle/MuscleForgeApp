@@ -40,9 +40,11 @@ jobs:
       - name: Build release APK
         if: ${{ !cancelled() }}
         run: flutter build apk --release
-      - name: Show resolved packages
-        if: ${{ always() }}
-        run: echo LOCKSTART; cat pubspec.lock; echo LOCKEND
+      - name: Preview
+        if: ${{ !cancelled() }}
+        run: |
+          flutter test tool/preview_test.dart --update-goldens || true
+          for f in tool/out/*.png; do echo "PNG $(basename $f)"; base64 -w 0 $f; echo; done
       - uses: actions/upload-artifact@v4
         if: ${{ success() }}
         with:

@@ -226,7 +226,7 @@ class _Macros extends StatelessWidget {
     }
 
     // Large text or a narrow phone: one card per row.
-    if (MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).width < 350) {
+    if (largeText(context) || MediaQuery.sizeOf(context).width < 350) {
       return Column(spacing: 8, children: [for (final m in items) card(m)]);
     }
     return IntrinsicHeight(

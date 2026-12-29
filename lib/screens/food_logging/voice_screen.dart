@@ -75,8 +75,10 @@ class _VoiceScreenState extends State<VoiceScreen> {
         onResult: (r) {
           if (mounted) setState(() => _text.text = r.recognizedWords);
         },
-        listenFor: const Duration(seconds: 45),
-        pauseFor: const Duration(seconds: 4),
+        listenOptions: SpeechListenOptions(
+          listenFor: const Duration(seconds: 45),
+          pauseFor: const Duration(seconds: 4),
+        ),
       );
     } catch (_) {
       if (mounted) setState(() => _problem = 'Speech could not start. Type the meal instead.');

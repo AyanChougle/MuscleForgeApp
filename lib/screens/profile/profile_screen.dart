@@ -5,7 +5,6 @@ import '../../core/dates.dart';
 import '../../core/format.dart';
 import '../../data/repositories/repos.dart';
 import '../../models/app_state.dart';
-import '../../models/profile.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_view.dart';

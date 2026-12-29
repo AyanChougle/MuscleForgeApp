@@ -76,7 +76,9 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    final notifications = context.read<NotificationService>();
+    return Scaffold(
     appBar: AppBar(title: const Text('Reminders')),
     body: PageBody(
       children: [
@@ -84,7 +86,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           load: (r) async => (
             await r.profile.reminders(),
             await r.profile.settings(),
-            await context.read<NotificationService>().allowed(),
+            await notifications.allowed(),
           ),
           builder: (context, d) {
             final (all, s, allowed) = d;
@@ -135,4 +137,5 @@ class _RemindersScreenState extends State<RemindersScreen> {
       ],
     ),
   );
+  }
 }
