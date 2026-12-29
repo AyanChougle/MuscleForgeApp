@@ -62,8 +62,9 @@ class _WeightViewState extends State<WeightView> {
                       'Weight from ${v(shown.first).toStringAsFixed(1)} on ${longDate(shown.first.day)} '
                       'to ${v(shown.last).toStringAsFixed(1)} $unit on ${longDate(shown.last.day)}',
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 16,
                   children: [
                     for (final w in [shown.first, shown.last])
                       Note(

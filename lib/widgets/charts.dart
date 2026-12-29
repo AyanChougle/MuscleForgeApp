@@ -6,6 +6,7 @@ import '../core/dates.dart';
 import '../core/format.dart';
 import '../models/food_log.dart';
 import '../theme/app_theme.dart';
+import 'common.dart';
 
 /// Bars per day on a dark panel. Unlogged days say so instead of showing 0.
 class DayBars extends StatelessWidget {
@@ -55,7 +56,11 @@ class DayBars extends StatelessWidget {
                       DayState.none => const FittedBox(
                         child: Text('None', style: TextStyle(fontSize: 11, color: AppTheme.onPanelMuted)),
                       ),
-                      DayState.partial => DashedBar(height: height),
+                      DayState.partial => DashedBox(
+                        radius: 4,
+                        color: AppTheme.lime,
+                        child: SizedBox(height: height, width: double.infinity),
+                      ),
                       DayState.complete => Container(
                         height: height,
                         decoration: BoxDecoration(
@@ -100,20 +105,6 @@ class DayBars extends StatelessWidget {
     );
     return wide ? bars : SingleChildScrollView(scrollDirection: Axis.horizontal, reverse: true, child: bars);
   }
-}
-
-class DashedBar extends StatelessWidget {
-  final double height;
-  const DashedBar({super.key, required this.height});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: height,
-    decoration: BoxDecoration(
-      border: Border.all(color: AppTheme.lime),
-      borderRadius: BorderRadius.circular(4),
-    ),
-  );
 }
 
 /// Simple line over real dates, so uneven gaps look uneven.

@@ -1,4 +1,5 @@
 import '../core/dates.dart';
+import '../core/format.dart';
 import '../services/nutrition_service.dart';
 
 enum MealType {
@@ -105,13 +106,7 @@ class FoodLog {
     'confidence': confidence,
   };
 
-  String get portion {
-    final q = quantity == quantity.roundToDouble()
-        ? quantity.toStringAsFixed(0)
-        : quantity.toStringAsFixed(1);
-    if (unit == 'g' || unit == 'ml') return '$q $unit';
-    return grams == null ? '$q $unit' : '$q $unit, ${grams!.round()} g';
-  }
+  String get portion => portionText(quantity, unit, grams);
 
   bool get isEstimate => status == EstimationStatus.estimateConfirmed;
 }

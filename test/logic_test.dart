@@ -240,6 +240,13 @@ void main() {
     expect(startOfWeek(DateTime(2027, 1, 3)), DateTime(2026, 12, 28));
   });
 
+  test('portions read naturally', () {
+    expect(portionText(2, 'piece', 80), '2 pieces, 80 g');
+    expect(portionText(1, 'bowl', 200), '1 bowl, 200 g');
+    expect(portionText(2, 'glass', 500), '2 glasses, 500 g');
+    expect(portionText(150, 'g', 150), '150 g');
+  });
+
   test('CSV cells are quoted and cannot run as formulas', () {
     expect(csvCell('Dal, toor'), '"Dal, toor"');
     expect(csvCell('=1+1'), "'=1+1");

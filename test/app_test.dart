@@ -2,18 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muscle_forge/app.dart';
 import 'package:muscle_forge/core/dates.dart';
+import 'package:muscle_forge/data/exercise_data.dart';
 import 'package:muscle_forge/data/repositories/repos.dart';
+import 'package:muscle_forge/data/workout_data.dart';
 import 'package:muscle_forge/models/app_state.dart';
+import 'package:muscle_forge/screens/diary/diary_screen.dart';
+import 'package:muscle_forge/screens/exercise_detail_screen.dart';
+import 'package:muscle_forge/screens/exercise_library_screen.dart';
+import 'package:muscle_forge/screens/food_database/custom_food_screen.dart';
 import 'package:muscle_forge/screens/food_database/food_database_screen.dart';
 import 'package:muscle_forge/screens/food_database/recipe_screen.dart';
+import 'package:muscle_forge/screens/food_logging/food_detail_screen.dart';
 import 'package:muscle_forge/screens/food_logging/food_log_screen.dart';
 import 'package:muscle_forge/screens/food_logging/photo_screen.dart';
 import 'package:muscle_forge/screens/food_logging/voice_screen.dart';
 import 'package:muscle_forge/screens/nutrition_screen.dart';
 import 'package:muscle_forge/screens/profile/backup_screen.dart';
+import 'package:muscle_forge/screens/profile/details_screen.dart';
 import 'package:muscle_forge/screens/profile/goals_screen.dart';
 import 'package:muscle_forge/screens/profile/profile_screen.dart';
 import 'package:muscle_forge/screens/reminders/reminders_screen.dart';
+import 'package:muscle_forge/screens/training/workout_session_screen.dart';
+import 'package:muscle_forge/screens/weight/weight_entry_screen.dart';
 import 'package:muscle_forge/services/notification_service.dart';
 import 'package:muscle_forge/services/recognition_service.dart';
 import 'package:muscle_forge/theme/app_theme.dart';
@@ -144,18 +154,27 @@ void main() {
     testWidgets('inner screens lay out at ${w.toInt()} wide, text x$text', (t) async {
       size(t, w, h, text);
       final (r, s) = await start(t, logged: true);
-      const screens = <Widget>[
-        FoodLogScreen(),
-        FoodDatabaseScreen(),
-        RecipeScreen(),
-        VoiceScreen(),
-        PhotoScreen(),
-        ProfileScreen(),
-        GoalsScreen(),
-        BackupScreen(),
-        RemindersScreen(),
-        PrivacyScreen(),
-        NutritionScreen(),
+      final food = (await t.runAsync(() => r.foods.search(query: 'chapati')))!.single;
+      final screens = <Widget>[
+        const FoodLogScreen(),
+        const FoodDatabaseScreen(),
+        const RecipeScreen(),
+        const VoiceScreen(),
+        const PhotoScreen(),
+        const ProfileScreen(),
+        const GoalsScreen(),
+        const BackupScreen(),
+        const RemindersScreen(),
+        const PrivacyScreen(),
+        const NutritionScreen(),
+        FoodDetailScreen(food: food),
+        const CustomFoodScreen(),
+        const DiaryScreen(),
+        const WeightEntryScreen(),
+        DetailsScreen(profile: s.profile!),
+        WorkoutSessionScreen(session: twelveWeekProgram.first.sessions.first),
+        const ExerciseLibraryScreen(),
+        ExerciseDetailScreen(exercise: exerciseLibrary.first),
       ];
       for (final x in screens) {
         await t.pumpWidget(

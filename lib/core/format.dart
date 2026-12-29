@@ -20,3 +20,10 @@ double? parseNumber(String s) {
   final v = double.tryParse(s.trim().replaceAll(',', '.'));
   return v == null || !v.isFinite ? null : v;
 }
+
+/// "1 piece", "2 pieces". Grams and millilitres never change.
+String portionText(double quantity, String unit, double? grams) {
+  final direct = unit == 'g' || unit == 'ml';
+  final u = direct || quantity <= 1 ? unit : (unit.endsWith('ss') ? '${unit}es' : '${unit}s');
+  return '${trim1(quantity)} $u${direct || grams == null ? '' : ', ${whole(grams)} g'}';
+}

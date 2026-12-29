@@ -158,11 +158,7 @@ class ReviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final food = item.food;
     final q = item.quantity;
-    final portion = !item.ready
-        ? null
-        : item._direct
-        ? '${trim1(q!)} ${item.unit}'
-        : '${trim1(q!)} ${item.unit}, ${whole(item.grams!)} g';
+    final portion = item.ready ? portionText(q!, item.unit, item.grams) : null;
     final card = AppCard(
       children: [
         Row(
