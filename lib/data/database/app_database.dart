@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
@@ -7,7 +8,7 @@ import '../seed/food_seed.dart';
 
 /// Opens the local database, which is the only source of truth.
 class AppDatabase {
-  static const version = 1;
+  static const version = 2;
   static const fileName = 'muscleforge.db';
 
   /// Tables in an order that satisfies foreign keys on insert.
@@ -52,17 +53,31 @@ class AppDatabase {
 
   /// Add a new numbered step for each version. Never edit a released step.
   static Future<void> _migrate(Database db, int from, int to) async {
-    if (from < 1) {
-      final batch = db.batch();
-      for (final s in _v1) {
-        batch.execute(s);
-      }
-      await batch.commit(noResult: true);
-      await seedFoods(db);
+    if (from < 1) await _run(db, v1);
+    if (from < 2) await _run(db, _v2);
+    await syncSeedFoods(db);
+  }
+
+  static Future<void> _run(Database db, List<String> statements) async {
+    for (final s in statements) {
+      await db.execute(s);
     }
   }
 
-  static const _v1 = [
+  /// Version 2: likely calorie ranges, cooking style, typical portions and
+  /// other spellings.
+  static const _v2 = [
+    "ALTER TABLE foods ADD COLUMN spread REAL NOT NULL DEFAULT 0.1",
+    "ALTER TABLE foods ADD COLUMN oil_step REAL NOT NULL DEFAULT 0",
+    "ALTER TABLE foods ADD COLUMN aka TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE serving_units ADD COLUMN typical INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE food_logs ADD COLUMN calories_low REAL",
+    "ALTER TABLE food_logs ADD COLUMN calories_high REAL",
+    "ALTER TABLE food_logs ADD COLUMN cooking TEXT NOT NULL DEFAULT 'usual'",
+  ];
+
+  @visibleForTesting
+  static const v1 = [
     '''
 CREATE TABLE users (
   id INTEGER PRIMARY KEY, name TEXT NOT NULL, birth_year INTEGER,

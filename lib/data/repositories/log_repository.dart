@@ -51,24 +51,9 @@ class LogRepository {
   /// Copies one meal to another day and returns how many entries were copied.
   Future<int> copyMeal(DateTime from, MealType meal, DateTime to, MealType toMeal) async {
     final source = (await forDay(from)).where((l) => l.meal == meal).toList();
-    final now = DateTime.now();
     await addAll([
       for (final l in source)
-        FoodLog(
-          clientId: newId(),
-          foodId: l.foodId,
-          name: l.name,
-          quantity: l.quantity,
-          unit: l.unit,
-          grams: l.grams,
-          nutrients: l.nutrients,
-          meal: toMeal,
-          day: to,
-          loggedAt: now,
-          method: InputMethod.copy,
-          status: l.status,
-          confidence: l.confidence,
-        ),
+        l.again(clientId: newId(), meal: toMeal, day: to, method: InputMethod.copy),
     ]);
     return source.length;
   }

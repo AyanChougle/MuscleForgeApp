@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../models/food.dart';
+import '../../services/food_search.dart';
 
 enum FoodFilter { all, favourites, mine, recipes }
 
@@ -18,10 +19,6 @@ class FoodRepository {
   }) async {
     final where = ['archived_at IS NULL'];
     final args = <Object?>[];
-    for (final word in query.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty)) {
-      where.add(r"name LIKE ? ESCAPE '\'");
-      args.add('%${word.replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}')}%');
-    }
     if (category != null) {
       where.add('category = ?');
       args.add(category);
@@ -45,9 +42,8 @@ class FoodRepository {
       where: where.join(' AND '),
       whereArgs: args,
       orderBy: 'is_favourite DESC, name COLLATE NOCASE',
-      limit: limit,
     );
-    return rows.map(Food.fromRow).toList();
+    return searchFoods(query, rows.map(Food.fromRow).toList()).take(limit).toList();
   }
 
   Future<Food?> byId(int id) async {
@@ -63,7 +59,11 @@ class FoodRepository {
       orderBy: 'id',
     );
     return [
-      for (final u in r) ServingUnit(u['label'] as String, (u['grams'] as num).toDouble()),
+      for (final u in r) ServingUnit(
+          u['label'] as String,
+          (u['grams'] as num).toDouble(),
+          typical: u['typical'] == 1,
+        ),
     ];
   }
 
@@ -72,6 +72,7 @@ class FoodRepository {
       'food_id': foodId,
       'label': u.label,
       'grams': u.grams,
+      'typical': 0,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     _changed();
   }

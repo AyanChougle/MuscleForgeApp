@@ -1,4 +1,5 @@
 import '../models/food.dart';
+import 'food_search.dart';
 
 /// One food heard in a sentence. Anything missing stays missing: the parser
 /// never guesses a food, an amount or a serving size.
@@ -28,7 +29,7 @@ const _units = <String, String>{
   'kg': 'kg', 'kilo': 'kg', 'kilos': 'kg', 'kilogram': 'kg', 'kilograms': 'kg',
   'ml': 'ml', 'millilitre': 'ml', 'millilitres': 'ml', 'milliliters': 'ml',
   'litre': 'l', 'litres': 'l', 'liter': 'l', 'liters': 'l',
-  'bowl': 'bowl', 'bowls': 'bowl', 'katori': 'bowl', 'katoris': 'bowl', 'कटोरी': 'bowl',
+  'bowl': 'bowl', 'bowls': 'bowl', 'katori': 'katori', 'katoris': 'katori', 'कटोरी': 'katori',
   'cup': 'cup', 'cups': 'cup', 'glass': 'glass', 'glasses': 'glass', 'गिलास': 'glass',
   'plate': 'plate', 'plates': 'plate', 'piece': 'piece', 'pieces': 'piece', 'pcs': 'piece',
   'slice': 'slice', 'slices': 'slice', 'scoop': 'scoop', 'scoops': 'scoop',
@@ -46,7 +47,7 @@ const _synonyms = <String, String>{
   'chawal': 'rice', 'चावल': 'rice', 'eggs': 'egg', 'anda': 'egg', 'ande': 'egg', 'अंडा': 'egg',
   'अंडे': 'egg', 'dahi': 'curd', 'yoghurt': 'yogurt', 'दही': 'curd', 'doodh': 'milk', 'दूध': 'milk',
   'aloo': 'potato', 'bananas': 'banana', 'kela': 'banana', 'केला': 'banana', 'apples': 'apple',
-  'idlis': 'idli', 'dosas': 'dosa', 'parathas': 'paratha', 'samosas': 'samosa',
+  'idlis': 'idli', 'idly': 'idli', 'idlys': 'idli', 'dosas': 'dosa', 'dosai': 'dosa', 'dose': 'dosa', 'pulav': 'pulao', 'pulaav': 'pulao', 'biriyani': 'biryani', 'pooris': 'puri', 'poori': 'puri', 'puris': 'puri', 'parathas': 'paratha', 'samosas': 'samosa',
   'chai': 'tea', 'चाय': 'tea', 'almond': 'almonds', 'badam': 'almonds',
 };
 
@@ -106,17 +107,7 @@ ParsedFood? _parsePart(String part) {
 
 /// Foods that could match [name], best first. More than one means "ask".
 List<Food> matchFoods(String name, List<Food> foods) {
-  final words = name.split(' ');
-  final hits = <(int, Food)>[];
-  for (final f in foods) {
-    final n = f.name.toLowerCase();
-    final nameWords = n.split(RegExp(r'[^a-z\u0900-\u097f]+'));
-    if (!words.every(nameWords.contains)) continue;
-    final exact = n == name || nameWords.first == words.first && nameWords.length == words.length;
-    hits.add(((exact ? 0 : 2) + (f.favourite ? -1 : 0), f));
-  }
-  hits.sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.name.compareTo(b.$2.name));
-  final exact = hits.where((h) => h.$2.name.toLowerCase() == name).toList();
-  if (exact.length == 1) return [exact.first.$2];
-  return [for (final h in hits) h.$2];
+  final hits = searchFoods(name, foods);
+  final exact = hits.where((f) => f.name.toLowerCase() == name.toLowerCase()).toList();
+  return exact.length == 1 ? exact : hits;
 }

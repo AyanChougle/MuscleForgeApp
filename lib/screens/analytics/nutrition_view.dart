@@ -10,6 +10,7 @@ import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_view.dart';
 import '../diary/diary_screen.dart';
+import 'calorie_check_card.dart';
 
 class NutritionView extends StatefulWidget {
   const NutritionView({super.key});
@@ -79,6 +80,7 @@ class _NutritionViewState extends State<NutritionView> {
           },
           builder: (context, d) => _content(context, d.$1, d.$2),
         ),
+        const CalorieCheckCard(),
       ],
     );
   }

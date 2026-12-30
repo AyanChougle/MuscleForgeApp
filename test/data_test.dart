@@ -32,13 +32,15 @@ void main() {
   });
 
   test('starter foods are plausible', () {
-    expect(seedFoodList.map((f) => f.$1).toSet().length, seedFoodList.length);
-    for (final (name, category, kcal, p, c, f, units) in seedFoodList) {
-      expect(foodCategories, contains(category), reason: name);
-      expect(p + c + f, lessThanOrEqualTo(101), reason: name);
-      final macros = 4 * p + 4 * c + 9 * f;
-      expect((macros - kcal).abs(), lessThanOrEqualTo(kcal * 0.12 + 12), reason: name);
-      expect(units.values.every((g) => g > 0), isTrue, reason: name);
+    expect(seedFoodList.map((f) => f.name).toSet().length, seedFoodList.length);
+    for (final f in seedFoodList) {
+      expect(foodCategories, contains(f.category), reason: f.name);
+      expect(f.protein + f.carbs + f.fat, lessThanOrEqualTo(101), reason: f.name);
+      final macros = 4 * f.protein + 4 * f.carbs + 9 * f.fat;
+      expect((macros - f.kcal).abs(), lessThanOrEqualTo(f.kcal * 0.12 + 12), reason: f.name);
+      expect(f.oil, lessThanOrEqualTo(f.fat), reason: '${f.name}: little oil would go below zero fat');
+      expect(f.spread, inInclusiveRange(0.01, 0.35), reason: f.name);
+      expect(f.portions.values.every((g) => g > 0), isTrue, reason: f.name);
     }
   });
 }

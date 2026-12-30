@@ -2,7 +2,7 @@ name: Flutter CI
 
 on:
   push:
-    branches: [ "main", "phase-0-stabilise" ]
+    branches: [ "main", "indian-food" ]
   pull_request:
     branches: [ "main" ]
 

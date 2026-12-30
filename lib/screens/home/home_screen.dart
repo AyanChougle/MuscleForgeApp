@@ -113,6 +113,11 @@ class _Today extends StatelessWidget {
               meals: [for (final m in MealType.values) (m.label, d.caloriesOf(m))],
               target: d.calorieTarget,
             ),
+            if (d.hasRange)
+              Note(
+                'Eaten could be ${whole(d.low)} to ${whole(d.high)} kcal, depending on oil and portions.',
+                color: AppTheme.onPanelMuted,
+              ),
             if (d.exerciseCalories > 0)
               Note(
                 'Includes about ${whole(d.exerciseCalories)} kcal for training.',

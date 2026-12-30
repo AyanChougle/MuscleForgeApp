@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muscle_forge/core/dates.dart';
 import 'package:muscle_forge/core/ids.dart';
@@ -113,8 +115,8 @@ void main() {
   });
 
   test('recipes save as a food, update in place and roll back on failure', () async {
-    final rajma = (await r.foods.search(query: 'rajma, dry')).single;
-    final oil = (await r.foods.search(query: 'cooking oil')).single;
+    final rajma = (await r.foods.search(query: 'rajma, dry')).first;
+    final oil = (await r.foods.search(query: 'cooking oil')).first;
     final id = await r.foods.saveRecipe(
       Recipe(
         name: 'Home rajma',
@@ -149,6 +151,55 @@ void main() {
     expect(await r.foods.search(query: "o'"), isEmpty);
     final veg = await r.foods.search(hiddenCategories: hiddenCategoriesFor('vegetarian'), limit: 500);
     expect(veg.any((f) => f.category == 'Meat and fish' || f.category == 'Eggs'), isFalse);
+  });
+
+  test('a version 1 database upgrades and keeps everything', () async {
+    sqfliteFfiInit();
+    final dir = await Directory.systemTemp.createTemp('mf');
+    final path = '${dir.path}/old.db';
+    final old = await databaseFactoryFfiNoIsolate.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, _) async {
+          for (final s in AppDatabase.v1) {
+            await db.execute(s);
+          }
+        },
+      ),
+    );
+    await old.insert('users', {'id': 1, 'name': 'Old', 'created_at': 'x'});
+    await old.insert('nutrition_targets', {'user_id': 1, 'calories': 2600, 'protein': 130, 'carbohydrates': 340, 'fat': 80, 'origin': 'manual', 'effective_date': '2026-01-01'});
+    await old.insert('foods', {'id': 7, 'name': 'Idli', 'category': 'Regional dishes', 'calories_per_100g': 1, 'protein_per_100g': 1, 'carbs_per_100g': 1, 'fat_per_100g': 0, 'source': seedSource, 'source_version': 'old', 'source_ref': 'Idli', 'quality': 'typical_recipe', 'is_favourite': 1});
+    await old.insert('serving_units', {'food_id': 7, 'label': 'piece', 'grams': 62});
+    final row = entry(day, foodId: 7).toRow()..removeWhere((k, _) => k.startsWith('calories_') || k == 'cooking');
+    await old.insert('food_logs', row);
+    await old.close();
+
+    final up = Repos(await AppDatabase.open(factory: databaseFactoryFfiNoIsolate, path: path));
+    final idli = (await up.foods.byId(7))!;
+    expect((idli.favourite, idli.per100g.calories), (true, 135));
+    final piece = (await up.foods.units(7)).firstWhere((u) => u.label == 'piece');
+    expect((piece.grams, piece.typical), (62, false), reason: 'own weight is kept');
+    final log = (await up.logs.forDay(day)).single;
+    expect((log.nutrients.calories, log.caloriesLow), (425, null));
+    expect((await up.foods.search(limit: 500)).length, seedFoodList.length);
+    expect(File('$path.v1.bak').existsSync(), isTrue);
+    await up.db.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('a day adds up its range, and copies keep it', () async {
+    final l = entry(day);
+    await r.logs.add(
+      FoodLog(clientId: 'r', name: l.name, quantity: 1, unit: 'plate', grams: 350, nutrients: l.nutrients, meal: l.meal, day: day, loggedAt: l.loggedAt, caloriesLow: 300, caloriesHigh: 550, cooking: Cooking.rich),
+    );
+    await r.logs.add(entry(day));
+    final d = await DayData.load(r, day);
+    expect((d.low, d.high, d.hasRange), (725, 975, true));
+    await r.logs.copyMeal(day, MealType.lunch, addDays(day, 1), MealType.lunch);
+    final copy = (await r.logs.forDay(addDays(day, 1))).firstWhere((x) => x.caloriesLow != null);
+    expect((copy.caloriesHigh, copy.cooking), (550, Cooking.rich));
   });
 
   test('exercise calories count only when turned on', () async {
@@ -222,6 +273,24 @@ void main() {
       await other.db.close();
     });
 
+    test('a version 1 backup gains the new foods', () async {
+      final service = BackupService(r);
+      final data = (jsonDecode(utf8.decode(await service.create())) as Map)['data'] as Map<String, dynamic>;
+      for (final f in data['foods'] as List) {
+        (f as Map).removeWhere((k, _) => const {'spread', 'oil_step', 'aka'}.contains(k));
+      }
+      (data['foods'] as List).removeRange(60, (data['foods'] as List).length);
+      data['serving_units'] = <Object>[];
+      final b = service.read(
+        Uint8List.fromList(
+          utf8.encode(jsonEncode({'app': 'MuscleForge', 'schema': 1, 'created_at': '2026-12-30T00:00:00Z', 'sha256': sha256.convert(utf8.encode(jsonEncode(data))).toString(), 'data': data})),
+        ),
+      );
+      await service.restore(b);
+      expect((await r.foods.search(limit: 500)).length, seedFoodList.length);
+      expect((await r.foods.search(query: 'biryani')).first.oilStep, greaterThan(0));
+    });
+
     test('damaged, foreign and newer files are refused', () async {
       final service = BackupService(r);
       final text = utf8.decode(await service.create());
@@ -230,7 +299,7 @@ void main() {
         b('hello'),
         b('{}'),
         b(text.replaceFirst('Test User', 'Someone')),
-        b(text.replaceFirst('"schema":1', '"schema":99')),
+        b(text.replaceFirst('"schema":${AppDatabase.version}', '"schema":99')),
       ]) {
         expect(() => service.read(bad), throwsA(isA<BackupException>()));
       }

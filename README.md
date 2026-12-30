@@ -58,8 +58,13 @@ lib/
 
 ## Food data
 
-The starter foods in `lib/data/seed/food_seed.dart` hold rounded, typical values and are labelled that way in
-the app. They do not come from a licensed database. Have them checked before a public release.
+The 201 starter foods in `lib/data/seed/food_seed.dart` focus on Indian dishes, with other spellings, typical
+portions and an oil setting. Values are rounded approximations, labelled "Typical value" in the app. They do not
+come from a licensed database. Have them checked before a public release.
+
+Every entry stores a likely calorie range from two errors: how much the recipe varies (`spread`) and how the
+portion was measured. After 14 finished days and 4 weigh-ins, the calorie check compares the log with the weight
+trend and can suggest a new target.
 
 ## Photo recognition
 

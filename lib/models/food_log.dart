@@ -1,6 +1,7 @@
 import '../core/dates.dart';
 import '../core/format.dart';
 import '../services/nutrition_service.dart';
+import 'food.dart';
 
 enum MealType {
   breakfast('Breakfast'),
@@ -47,6 +48,10 @@ class FoodLog {
   final InputMethod method;
   final EstimationStatus status;
 
+  /// Likely calorie range; null for entries saved before ranges existed.
+  final double? caloriesLow, caloriesHigh;
+  final Cooking cooking;
+
   const FoodLog({
     this.id,
     required this.clientId,
@@ -62,6 +67,9 @@ class FoodLog {
     this.method = InputMethod.manual,
     this.status = EstimationStatus.sourced,
     this.confidence,
+    this.caloriesLow,
+    this.caloriesHigh,
+    this.cooking = Cooking.usual,
   });
 
   factory FoodLog.fromRow(Map<String, Object?> r) => FoodLog(
@@ -84,6 +92,34 @@ class FoodLog {
     method: InputMethod.values.byName(r['input_method'] as String),
     status: EstimationStatus.of(r['estimation_status'] as String),
     confidence: (r['confidence'] as num?)?.toDouble(),
+    caloriesLow: (r['calories_low'] as num?)?.toDouble(),
+    caloriesHigh: (r['calories_high'] as num?)?.toDouble(),
+    cooking: Cooking.of(r['cooking'] as String?),
+  );
+
+  /// The same food again, for repeating or copying a meal.
+  FoodLog again({
+    required String clientId,
+    required MealType meal,
+    required DateTime day,
+    InputMethod method = InputMethod.manual,
+  }) => FoodLog(
+    clientId: clientId,
+    foodId: foodId,
+    name: name,
+    quantity: quantity,
+    unit: unit,
+    grams: grams,
+    nutrients: nutrients,
+    meal: meal,
+    day: day,
+    loggedAt: DateTime.now(),
+    method: method,
+    status: status,
+    confidence: confidence,
+    caloriesLow: caloriesLow,
+    caloriesHigh: caloriesHigh,
+    cooking: cooking,
   );
 
   Map<String, Object?> toRow() => {
@@ -104,6 +140,9 @@ class FoodLog {
     'input_method': method.name,
     'estimation_status': status.key,
     'confidence': confidence,
+    'calories_low': caloriesLow,
+    'calories_high': caloriesHigh,
+    'cooking': cooking.key,
   };
 
   String get portion => portionText(quantity, unit, grams);

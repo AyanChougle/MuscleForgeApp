@@ -55,19 +55,7 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
     final ok = await guard(
       context,
       () => repos.logs.add(
-        FoodLog(
-          clientId: id,
-          foodId: l.foodId,
-          name: l.name,
-          quantity: l.quantity,
-          unit: l.unit,
-          grams: l.grams,
-          nutrients: l.nutrients,
-          meal: _meal,
-          day: _day,
-          loggedAt: DateTime.now(),
-          status: l.status,
-        ),
+        l.again(clientId: id, meal: _meal, day: _day),
       ),
     );
     _busy = false;
