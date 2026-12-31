@@ -20,6 +20,7 @@ const foodCategories = [
   'Eggs',
   'Meat and fish',
   'Snacks',
+  'Sweets',
   'Drinks',
   'Regional dishes',
 ];
@@ -32,6 +33,15 @@ class Food {
   final bool favourite;
   final int? recipeId;
 
+  /// How far this food's real calories usually land, as a fraction.
+  final double spread;
+
+  /// Fat in g per 100 g between light and usual cooking; 0 when it is fixed.
+  final double oilStep;
+
+  /// Other names and spellings.
+  final String aka;
+
   const Food({
     this.id,
     required this.name,
@@ -42,6 +52,9 @@ class Food {
     this.quality = FoodQuality.user,
     this.favourite = false,
     this.recipeId,
+    this.spread = 0.1,
+    this.oilStep = 0,
+    this.aka = '',
   });
 
   factory Food.fromRow(Map<String, Object?> r) => Food(
@@ -59,6 +72,9 @@ class Food {
     quality: FoodQuality.of(r['quality'] as String),
     favourite: r['is_favourite'] == 1,
     recipeId: r['source'] == 'recipe' ? int.tryParse('${r['source_ref']}') : null,
+    spread: (r['spread'] as num).toDouble(),
+    oilStep: (r['oil_step'] as num).toDouble(),
+    aka: r['aka'] as String,
   );
 
   Map<String, Object?> toRow() => {
@@ -72,15 +88,46 @@ class Food {
     'source_version': sourceVersion,
     'quality': quality.key,
     'is_favourite': favourite ? 1 : 0,
+    'spread': spread,
+    'oil_step': oilStep,
+    'aka': aka,
   };
 
+  /// Values for one cooking style. Only fat changes, because that is what
+  /// differs most between kitchens.
+  Nutrients per100gFor(Cooking c) => per100g + _shift(c);
+
+  Nutrients _shift(Cooking c) {
+    final g = oilStep * c.steps;
+    return Nutrients(g * 9, 0, 0, g);
+  }
+
+  /// The same food rebuilt from values that already include [c].
+  static Nutrients withoutCooking(Nutrients per100g, double oilStep, Cooking c) =>
+      per100g + Nutrients(-9 * oilStep * c.steps, 0, 0, -oilStep * c.steps);
+
   bool get isLiquid => category == 'Drinks';
+}
+
+/// How much oil or ghee went in.
+enum Cooking {
+  light('light', 'Little oil', -1),
+  usual('usual', 'Usual home', 0),
+  rich('rich', 'Rich or restaurant', 1.5);
+
+  final String key, label;
+  final double steps;
+  const Cooking(this.key, this.label, this.steps);
+  static Cooking of(String? k) => values.firstWhere((c) => c.key == k, orElse: () => usual);
 }
 
 class ServingUnit {
   final String label;
   final double grams;
-  const ServingUnit(this.label, this.grams);
+
+  /// True for a general guess; false once the user has weighed their own.
+  final bool typical;
+  const ServingUnit(this.label, this.grams, {this.typical = false});
 }
 
 class RecipeIngredient {

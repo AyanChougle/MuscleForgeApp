@@ -16,6 +16,10 @@ class DayData {
   double get calorieTarget => target.calories + exerciseCalories;
   double get remaining => NutritionService.remaining(calorieTarget, total.calories);
   double get over => NutritionService.over(calorieTarget, total.calories);
+  /// Everything low or everything high: the widest honest range for the day.
+  double get low => logs.fold(0, (a, l) => a + (l.caloriesLow ?? l.nutrients.calories));
+  double get high => logs.fold(0, (a, l) => a + (l.caloriesHigh ?? l.nutrients.calories));
+  bool get hasRange => high - low >= 20;
   List<FoodLog> of(MealType m) => logs.where((l) => l.meal == m).toList();
   double caloriesOf(MealType m) => of(m).fold(0, (a, l) => a + l.nutrients.calories);
 

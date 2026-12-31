@@ -7,10 +7,12 @@ import '../../core/ids.dart';
 import '../../data/repositories/repos.dart';
 import '../../models/food.dart';
 import '../../models/food_log.dart';
+import '../../services/calorie_range.dart';
 import '../../services/nutrition_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../food_database/custom_food_screen.dart';
+import '../diary/accuracy_screen.dart';
 import '../food_database/recipe_screen.dart';
 import 'food_log_screen.dart';
 
@@ -70,11 +72,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   late MealType _meal =
       widget.edit?.meal ?? widget.meal ?? MealType.forTime(DateTime.now());
   List<ServingUnit> _units = const [];
+  late Cooking _cooking = widget.edit?.cooking ?? Cooking.usual;
   final _clientId = newId();
   bool _saving = false, _touched = false;
 
   String get _base => _food.isLiquid ? 'ml' : 'g';
-  static const _household = ['bowl', 'cup', 'piece', 'plate', 'glass', 'tablespoon'];
+  static const _household = ['katori', 'bowl', 'cup', 'piece', 'plate', 'glass', 'tablespoon'];
 
   @override
   void initState() {
@@ -114,6 +117,32 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
     }
     final e = widget.edit;
     return e != null && e.unit == _unit && e.grams != null ? _qty * e.grams! / e.quantity : 0;
+  }
+
+  PortionSource get _portion {
+    if (_unit == 'g' || _unit == 'ml') return PortionSource.weighed;
+    return _units.any((u) => u.label == _unit && !u.typical)
+        ? PortionSource.ownUnit
+        : PortionSource.typicalUnit;
+  }
+
+  Nutrients get _values => _food.per100gFor(_cooking).forGrams(_grams);
+  CalorieRange get _range =>
+      CalorieRange.forFood(_food, _values.calories, _portion, _cooking);
+
+  Future<void> _weigh() async {
+    final g = await askGrams(
+      context,
+      'Your $_unit of ${_food.name}',
+      help: 'Weigh one $_unit the way you serve it. It replaces the typical weight for this food.',
+    );
+    if (g == null || !mounted) return;
+    if (await guard(
+      context,
+      () => context.read<Repos>().foods.saveUnit(_food.id!, ServingUnit(_unit, g)),
+    )) {
+      await _loadUnits();
+    }
   }
 
   bool get _valid => _qty > 0 && _grams > 0 && _grams <= 5000;
@@ -181,7 +210,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
       quantity: _qty,
       unit: _unit,
       grams: _grams,
-      nutrients: _food.per100g.forGrams(_grams),
+      nutrients: _values,
+      caloriesLow: _range.low,
+      caloriesHigh: _range.high,
+      cooking: _cooking,
       meal: _meal,
       day: e?.day ?? widget.day ?? dateOnly(DateTime.now()),
       loggedAt: e?.loggedAt ?? DateTime.now(),
@@ -227,7 +259,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final n = _food.per100g.forGrams(_grams);
+    final n = _values;
+    final r = _range;
     final p = _food.per100g;
     return Scaffold(
       appBar: AppBar(
@@ -262,6 +295,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                 unit: 'kcal',
                 rightMuted: '${whole(p.calories)} kcal per 100 $_base',
               ),
+              if (_grams > 0)
+                Note(
+                  'Likely ${whole(r.low)} to ${whole(r.high)} kcal. '
+                  '${_portion == PortionSource.weighed ? 'The amount is weighed, so the rest is the recipe.' : 'Weighing it narrows this.'}',
+                  color: AppTheme.onPanelMuted,
+                ),
             ],
           ),
           MacroRow(n),
@@ -327,6 +366,16 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
               });
             },
           ),
+          if (_portion == PortionSource.typicalUnit)
+            OutlinedButton(onPressed: _weigh, child: Text('Set the weight of my $_unit')),
+          if (_food.oilStep > 0) ...[
+            const SectionTitle('Oil and ghee'),
+            ChoicePills(
+              choices: [for (final c in Cooking.values) Choice(c, c.label)],
+              selected: _cooking,
+              onChanged: (c) => setState(() => _cooking = c),
+            ),
+          ],
           const SectionTitle('Meal'),
           MealPills(selected: _meal, onChanged: (m) => setState(() => _meal = m)),
           SectionTitle('Per 100 $_base'),
@@ -344,6 +393,10 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                 },
               ),
             ],
+          ),
+          OutlinedButton(
+            onPressed: () => open<void>(context, const AccuracyScreen()),
+            child: const Text('How accurate is this?'),
           ),
           if (_food.quality == FoodQuality.typical)
             const Note(

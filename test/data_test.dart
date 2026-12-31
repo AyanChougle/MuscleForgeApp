@@ -21,6 +21,18 @@ void main() {
     final ids = [for (final w in twelveWeekProgram) ...w.sessions.map((s) => s.id)];
     expect(ids.toSet().length, ids.length);
     expect(twelveWeekProgram.every((w) => w.sessions.isNotEmpty), isTrue);
+    for (final w in twelveWeekProgram) {
+      expect(w.sessions.length, lessThanOrEqualTo(4), reason: 'week ${w.weekNumber} leaves rest days');
+      for (final (i, s) in w.sessions.indexed) {
+        expect((s.week, s.day), (w.weekNumber, i + 1), reason: s.id);
+        expect(s.exerciseIds.toSet().length, s.exerciseIds.length, reason: s.id);
+        expect(s.sets ?? 3, inInclusiveRange(2, 4), reason: s.id);
+        expect(s.estimatedMinutes, inInclusiveRange(10, 60), reason: s.id);
+      }
+    }
+    // Each week trains something different, rather than repeating one.
+    String plan(int w) => twelveWeekProgram[w].sessions.map((s) => s.exerciseIds.join()).join();
+    expect({for (var w = 0; w < 12; w++) plan(w)}.length, 12);
   });
 
   test('no planned day repeats a meal, and every library meal is used', () {
@@ -32,13 +44,15 @@ void main() {
   });
 
   test('starter foods are plausible', () {
-    expect(seedFoodList.map((f) => f.$1).toSet().length, seedFoodList.length);
-    for (final (name, category, kcal, p, c, f, units) in seedFoodList) {
-      expect(foodCategories, contains(category), reason: name);
-      expect(p + c + f, lessThanOrEqualTo(101), reason: name);
-      final macros = 4 * p + 4 * c + 9 * f;
-      expect((macros - kcal).abs(), lessThanOrEqualTo(kcal * 0.12 + 12), reason: name);
-      expect(units.values.every((g) => g > 0), isTrue, reason: name);
+    expect(seedFoodList.map((f) => f.name).toSet().length, seedFoodList.length);
+    for (final f in seedFoodList) {
+      expect(foodCategories, contains(f.category), reason: f.name);
+      expect(f.protein + f.carbs + f.fat, lessThanOrEqualTo(101), reason: f.name);
+      final macros = 4 * f.protein + 4 * f.carbs + 9 * f.fat;
+      expect((macros - f.kcal).abs(), lessThanOrEqualTo(f.kcal * 0.12 + 12), reason: f.name);
+      expect(f.oil, lessThanOrEqualTo(f.fat), reason: '${f.name}: little oil would go below zero fat');
+      expect(f.spread, inInclusiveRange(0.01, 0.35), reason: f.name);
+      expect(f.portions.values.every((g) => g > 0), isTrue, reason: f.name);
     }
   });
 }

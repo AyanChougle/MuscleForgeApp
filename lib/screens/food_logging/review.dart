@@ -6,6 +6,7 @@ import '../../core/ids.dart';
 import '../../data/repositories/repos.dart';
 import '../../models/food.dart';
 import '../../models/food_log.dart';
+import '../../services/calorie_range.dart';
 import '../../services/nutrition_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
@@ -21,6 +22,7 @@ class ReviewItem {
   double? quantity;
   String unit;
   double? gramsPerUnit;
+  bool typicalUnit = false;
   final double? confidence;
   final int level;
   bool confirmed = false;
@@ -64,6 +66,21 @@ class ReviewItem {
         ? EstimationStatus.estimateConfirmed
         : EstimationStatus.userEntered,
     confidence: confidence,
+    caloriesLow: _range(method).low,
+    caloriesHigh: _range(method).high,
+  );
+
+  CalorieRange _range(InputMethod method) => CalorieRange.forFood(
+    food!,
+    nutrients.calories,
+    method == InputMethod.photo
+        ? PortionSource.photo
+        : _direct
+        ? PortionSource.weighed
+        : typicalUnit
+        ? PortionSource.typicalUnit
+        : PortionSource.ownUnit,
+    Cooking.usual,
   );
 }
 
@@ -120,7 +137,11 @@ class ReviewCard extends StatelessWidget {
     if (!item._direct) {
       final units = await context.read<Repos>().foods.units(food.id!);
       for (final u in units) {
-        if (u.label == item.unit) item.gramsPerUnit = u.grams;
+        if (u.label == item.unit) {
+          item
+            ..gramsPerUnit = u.grams
+            ..typicalUnit = u.typical;
+        }
       }
     }
     onChanged();
@@ -141,7 +162,9 @@ class ReviewCard extends StatelessWidget {
       )) {
         return;
       }
-      item.gramsPerUnit = g;
+      item
+        ..gramsPerUnit = g
+        ..typicalUnit = false;
     } else {
       final g = await askGrams(context, 'How much ${food.name}?');
       if (g == null) return;
@@ -173,6 +196,8 @@ class ReviewCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
                   Note(portion ?? 'From: ${item.heard}'),
+                  if (item.ready && item.typicalUnit && !item._direct)
+                    Note('Uses a typical ${item.unit}. Tap Edit amount if yours differs.'),
                 ],
               ),
             ),

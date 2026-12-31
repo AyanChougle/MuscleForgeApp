@@ -71,10 +71,6 @@ class ProgrammeView extends StatelessWidget {
               ),
           ],
         ),
-        if (writtenWeeks.length < programLength)
-          Note(
-            'Weeks ${writtenWeeks.length + 1} to $programLength repeat the week ${writtenWeeks.length} sessions for now.',
-          ),
       ],
     );
   }

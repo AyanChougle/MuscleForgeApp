@@ -72,6 +72,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
           category: _category,
           per100g: v,
           favourite: widget.food?.favourite ?? false,
+          aka: widget.food?.aka ?? '',
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../core/dates.dart';
 import '../../data/repositories/repos.dart';
+import '../../models/food.dart';
 import '../../models/food_log.dart';
 import '../../services/meal_parser.dart';
 import '../../theme/app_theme.dart';
@@ -92,12 +93,16 @@ class _VoiceScreenState extends State<VoiceScreen> {
     for (final p in parseMeal(_text.text)) {
       final matches = matchFoods(p.name, foods);
       final food = matches.length == 1 ? matches.single : null;
-      final units = food == null ? const [] : await repos.foods.units(food.id!);
+      final units = food == null ? const <ServingUnit>[] : await repos.foods.units(food.id!);
       // "Two chapatis" means pieces. Any other missing unit is left to the user.
       final unit = p.unit ?? 'piece';
       double? per;
+      var typical = false;
       for (final u in units) {
-        if (u.label == unit) per = u.grams as double;
+        if (u.label == unit) {
+          per = u.grams;
+          typical = u.typical;
+        }
       }
       final known = p.unit != null || per != null || food == null;
       items.add(
@@ -108,7 +113,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
           quantity: known ? p.quantity : null,
           unit: known ? unit : 'g',
           gramsPerUnit: per,
-        ),
+        )..typicalUnit = typical,
       );
     }
     if (!mounted) return;

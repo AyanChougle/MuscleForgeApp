@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import '../core/dates.dart';
 import '../data/database/app_database.dart';
 import '../data/repositories/repos.dart';
+import '../data/seed/food_seed.dart';
 
 class BackupException implements Exception {
   final String message;
@@ -14,8 +15,9 @@ class BackupException implements Exception {
 
 class BackupFile {
   final DateTime createdAt;
+  final int schema;
   final Map<String, List<Map<String, Object?>>> tables;
-  const BackupFile(this.createdAt, this.tables);
+  const BackupFile(this.createdAt, this.schema, this.tables);
   int count(String t) => tables[t]?.length ?? 0;
 }
 
@@ -67,7 +69,7 @@ class BackupService {
     }
     final data = j['data'] as Map<String, dynamic>;
     try {
-      return BackupFile(DateTime.parse(j['created_at'] as String).toLocal(), {
+      return BackupFile(DateTime.parse(j['created_at'] as String).toLocal(), j['schema'] as int, {
         for (final t in _tables)
           t: [
             for (final r in data[t] as List? ?? const [])
@@ -95,6 +97,8 @@ class BackupService {
         }
         await batch.commit(noResult: true);
       }
+      // Older backups do not know the newer starter foods and portions.
+      if (b.schema < AppDatabase.version) await syncSeedFoods(tx);
     });
     repos.changed();
   }

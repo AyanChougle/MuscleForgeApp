@@ -12,6 +12,9 @@ import 'package:muscle_forge/models/food_log.dart';
 import 'package:muscle_forge/models/profile.dart';
 import 'package:muscle_forge/services/analytics_service.dart';
 import 'package:muscle_forge/services/backup_service.dart';
+import 'package:muscle_forge/services/calorie_check.dart';
+import 'package:muscle_forge/services/calorie_range.dart';
+import 'package:muscle_forge/services/food_search.dart';
 import 'package:muscle_forge/services/meal_parser.dart';
 import 'package:muscle_forge/services/nutrition_service.dart';
 import 'package:muscle_forge/services/recognition_service.dart';
@@ -21,9 +24,12 @@ final foods = [
   for (final (i, f) in seedFoodList.indexed)
     Food(
       id: i + 1,
-      name: f.$1,
-      category: f.$2,
-      per100g: Nutrients(f.$3, f.$4, f.$5, f.$6),
+      name: f.name,
+      category: f.category,
+      per100g: Nutrients(f.kcal, f.protein, f.carbs, f.fat),
+      spread: f.spread,
+      oilStep: f.oil,
+      aka: f.aka,
       quality: FoodQuality.typical,
     ),
 ];
@@ -97,6 +103,109 @@ void main() {
     });
   });
 
+  group('Indian food search', () {
+    List<String> names(String q) => searchFoods(q, foods).map((f) => f.name).toList();
+
+    test('finds other names and near spellings', () {
+      for (final (q, want) in [
+        ('biriyani', 'Biryani, chicken'),
+        ('birayni', 'Biryani, chicken'),
+        ('pulav', 'Pulao, vegetable'),
+        ('egg dosa', 'Egg dosa'),
+        ('anda dosa', 'Egg dosa'),
+        ('idly', 'Idli'),
+        ('poori', 'Puri'),
+        ('roti', 'Chapati'),
+        ('golgappa', 'Pani puri'),
+        ('panner tikka', 'Paneer tikka'),
+        ('chicken biryani', 'Biryani, chicken'),
+      ]) {
+        expect(names(q).take(6), contains(want), reason: q);
+      }
+      final both = names('birayni pulav');
+      expect(both.any((n) => n.startsWith('Pulao')), isTrue);
+      expect(both.any((n) => n.startsWith('Biryani')), isTrue);
+    });
+
+    test('exact names come first and nonsense finds nothing', () {
+      expect(names('paneer').first, 'Paneer');
+      expect(names('egg dosa').first, 'Egg dosa');
+      expect(names('dosa'), hasLength(greaterThan(8)));
+      expect(names('xyzzy'), isEmpty);
+      expect(editDistance('birayni', 'biryani'), 1);
+    });
+  });
+
+  group('calorie range', () {
+    final biryani = foods.firstWhere((f) => f.name == 'Biryani, chicken');
+
+    test('weighing narrows the range and it always contains the estimate', () {
+      double width(PortionSource s) {
+        final r = CalorieRange.forFood(biryani, 500, s, Cooking.usual);
+        expect(r.low, lessThan(500));
+        expect(r.high, greaterThan(500));
+        return r.high - r.low;
+      }
+
+      expect(width(PortionSource.weighed), lessThan(width(PortionSource.ownUnit)));
+      expect(width(PortionSource.ownUnit), lessThan(width(PortionSource.typicalUnit)));
+      expect(width(PortionSource.typicalUnit), lessThan(width(PortionSource.photo)));
+    });
+
+    test('oil changes fat and calories only, and can be undone', () {
+      final rich = biryani.per100gFor(Cooking.rich), light = biryani.per100gFor(Cooking.light);
+      expect(rich.calories - biryani.per100g.calories, closeTo(biryani.oilStep * 1.5 * 9, 1e-9));
+      expect(light.calories, lessThan(biryani.per100g.calories));
+      expect(rich.protein, biryani.per100g.protein);
+      final back = Food.withoutCooking(rich, biryani.oilStep, Cooking.rich);
+      expect(back.calories, closeTo(biryani.per100g.calories, 1e-9));
+    });
+  });
+
+  group('calorie check', () {
+    final from = DateTime(2026, 12);
+    CalorieCheck check({double perWeek = 0.2, Goal goal = Goal.muscleGain, double target = 2600, int logged = 20, int weighs = 4}) =>
+        CalorieCheck.of(
+          days: [
+            for (var i = 0; i < 28; i++)
+              DaySummary(addDays(from, i), const Nutrients(2500, 120, 300, 80), i < logged ? DayState.complete : DayState.none),
+          ],
+          weights: [
+            for (var i = weighs - 1; i >= 0; i--) WeightLog(kg: 65 + perWeek * i, day: addDays(from, i * 7)),
+          ],
+          goal: goal,
+          target: target,
+        );
+
+    test('finds the trend and the steady level', () {
+      final c = check();
+      expect(c.kgPerWeek, closeTo(0.2, 1e-6));
+      expect(c.balance, closeTo(2500 - 220, 0.01));
+      expect((c.verdict, c.change), (CheckVerdict.onTrack, 0));
+    });
+
+    test('steps up or down by goal', () {
+      expect(check(perWeek: 0).change, 150);
+      expect(check(perWeek: 0.8).change, -150);
+      expect(check(perWeek: 0, goal: Goal.fatLoss).change, -150);
+      expect(check(perWeek: -0.9, goal: Goal.fatLoss).change, 150);
+      expect(check(perWeek: 0.3, goal: Goal.custom).change, 0);
+    });
+
+    test('never goes below the floor or guesses from little data', () {
+      expect(check(perWeek: 0, goal: Goal.fatLoss, target: 1550).change, -50);
+      expect(check(perWeek: 0, goal: Goal.fatLoss, target: 1500).change, 0);
+      expect(check(logged: 13).verdict, CheckVerdict.needMoreData);
+      expect(check(weighs: 3).verdict, CheckVerdict.needMoreData);
+    });
+
+    test('adjusting keeps protein', () {
+      final t = CalorieCheck.adjust(const Nutrients(2600, 130, 340, 80), 150);
+      expect((t.calories, t.protein, t.carbs), (2750, 130, 377.5));
+      expect(NutritionService.macrosConflict(t), isFalse);
+    });
+  });
+
   group('voice parser', () {
     test('reads the example sentence', () {
       final r = parseMeal('Two chapatis, one bowl dal and 150 grams paneer.');
@@ -115,7 +224,7 @@ void main() {
     test('understands Hindi words and joined units', () {
       expect(parseMeal('do roti aur ek katori dal').map((x) => (x.name, x.quantity, x.unit)), [
         ('chapati', 2, null),
-        ('dal', 1, 'bowl'),
+        ('dal', 1, 'katori'),
       ]);
       expect(parseMeal('दो रोटी और 100g पनीर').map((x) => (x.name, x.quantity)), [
         ('chapati', 2),
@@ -136,6 +245,8 @@ void main() {
       expect(matchFoods('paneer', foods).single.name, 'Paneer');
       expect(matchFoods('chapati', foods).single.name, 'Chapati');
       expect(matchFoods('pizza', foods), isEmpty);
+      expect(matchFoods('egg dosa', foods).single.name, 'Egg dosa');
+      expect(parseMeal('one plate chicken biriyani').single.unit, 'plate');
     });
 
     test('empty and noisy text is safe', () {

@@ -9,6 +9,9 @@ class WorkoutSession {
   final List<String> exerciseIds; // references to Exercise.id
   final int estimatedMinutes;
 
+  /// Sets for every exercise this session; null uses each exercise's own.
+  final int? sets;
+
   const WorkoutSession({
     required this.id,
     required this.name,
@@ -17,6 +20,7 @@ class WorkoutSession {
     required this.day,
     required this.exerciseIds,
     required this.estimatedMinutes,
+    this.sets,
   });
 }
 

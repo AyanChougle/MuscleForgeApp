@@ -5,6 +5,7 @@ import '../../core/dates.dart';
 import '../../core/format.dart';
 import '../../data/repositories/repos.dart';
 import '../../models/app_state.dart';
+import '../../services/recognition_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_view.dart';
@@ -170,23 +171,24 @@ class PrivacyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Privacy')),
-    body: const PageBody(
+    body: PageBody(
       children: [
         RowCard(
           children: [
-            InfoRow(
+            const InfoRow(
               title: 'Your data',
               subtitle: 'Meals, weight, workouts and settings are stored in the app on this phone. There is no account and no tracking.',
             ),
-            InfoRow(
+            const InfoRow(
               title: 'Voice',
               subtitle: "Your phone's own speech service listens only while you record. It may use the internet, depending on your phone.",
             ),
-            InfoRow(
+            if (context.read<FoodRecognitionService>().isConfigured)
+              const InfoRow(
               title: 'Food photos',
               subtitle: 'Photos stay on this phone. One is sent only after you agree and tap Estimate, with location data removed.',
             ),
-            InfoRow(
+            const InfoRow(
               title: 'Backups',
               subtitle: 'Backup and export files are not encrypted. Keep them somewhere private.',
             ),

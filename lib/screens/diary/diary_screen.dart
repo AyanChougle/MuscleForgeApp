@@ -15,6 +15,7 @@ import '../../widgets/data_view.dart';
 import '../food_logging/food_detail_screen.dart';
 import '../food_logging/food_log_screen.dart';
 import '../nutrition_screen.dart';
+import 'accuracy_screen.dart';
 
 enum _Range { day, week, month }
 
@@ -131,9 +132,14 @@ class _DiaryScreenState extends State<DiaryScreen> {
           const SectionTitle('Plans and learning'),
           RowCard(
             children: [
+              InfoRow(
+                title: 'How accurate are the calories?',
+                subtitle: 'What the ranges mean and how to narrow them',
+                onTap: () => open<void>(context, const AccuracyScreen()),
+              ),
               for (final (i, t, s) in const [
-                (0, 'Weekly meal plan', 'A sample 7-day plan'),
-                (1, 'Meal library', '7 meals with steps and cost'),
+                (0, 'Weekly meal plan', '7 days of high-protein meals'),
+                (1, 'Meal library', '7 meals with ingredients and steps'),
                 (2, 'Nutrition science', '5 short reads'),
               ])
                 InfoRow(
@@ -171,6 +177,11 @@ class _Day extends StatelessWidget {
             meals: [for (final m in MealType.values) (m.label, d.caloriesOf(m))],
             target: d.calorieTarget,
           ),
+          if (d.hasRange)
+            Note(
+              'Eaten could be ${whole(d.low)} to ${whole(d.high)} kcal, depending on oil and portions.',
+              color: AppTheme.onPanelMuted,
+            ),
         ],
       ),
       MacroRow(d.total),
@@ -217,7 +228,10 @@ class _Meal extends StatelessWidget {
       id: food?.id,
       name: l.name,
       category: food?.category ?? 'Regional dishes',
-      per100g: l.nutrients * (100 / g),
+      per100g: Food.withoutCooking(l.nutrients * (100 / g), food?.oilStep ?? 0, l.cooking),
+      spread: food?.spread ?? 0.15,
+      oilStep: food?.oilStep ?? 0,
+      aka: food?.aka ?? '',
       source: food?.source ?? 'user',
       sourceVersion: food?.sourceVersion ?? '1',
       quality: food?.quality ?? FoodQuality.user,
@@ -240,7 +254,10 @@ class _Meal extends StatelessWidget {
           quantity: grams,
           unit: 'g',
           grams: grams,
-          nutrients: snapshot.per100g.forGrams(grams),
+          nutrients: l.nutrients * (grams / g),
+          caloriesLow: l.caloriesLow == null ? null : l.caloriesLow! * grams / g,
+          caloriesHigh: l.caloriesHigh == null ? null : l.caloriesHigh! * grams / g,
+          cooking: l.cooking,
           meal: l.meal,
           day: l.day,
           loggedAt: l.loggedAt,

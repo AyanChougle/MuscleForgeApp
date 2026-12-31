@@ -6,6 +6,7 @@ import 'package:muscle_forge/data/exercise_data.dart';
 import 'package:muscle_forge/data/repositories/repos.dart';
 import 'package:muscle_forge/data/workout_data.dart';
 import 'package:muscle_forge/models/app_state.dart';
+import 'package:muscle_forge/screens/diary/accuracy_screen.dart';
 import 'package:muscle_forge/screens/diary/diary_screen.dart';
 import 'package:muscle_forge/screens/exercise_detail_screen.dart';
 import 'package:muscle_forge/screens/exercise_library_screen.dart';
@@ -63,7 +64,7 @@ Future<(Repos, AppState)> start(WidgetTester t, {bool setUp = true, bool logged 
   if (logged) {
     await t.runAsync(() async {
       final today = dateOnly(DateTime.now());
-      final paneer = (await r.foods.search(query: 'paneer')).single;
+      final paneer = (await r.foods.search(query: 'paneer')).first;
       for (var i = 0; i < 4; i++) {
         await r.logs.add(entry(addDays(today, -i), foodId: paneer.id));
         await r.logs.setComplete(addDays(today, -i), true);
@@ -79,6 +80,15 @@ Future<(Repos, AppState)> start(WidgetTester t, {bool setUp = true, bool logged 
 }
 
 void main() {
+  testWidgets('photo buttons stay hidden until a server is set', (t) async {
+    size(t, 390, 1800);
+    final (r, s) = await start(t);
+    await t.pumpWidget(wrap(r, s, const MuscleForgeApp()));
+    await settle(t);
+    expect(find.text('Voice log'), findsOneWidget);
+    expect(find.text('Scan meal'), findsNothing);
+  });
+
   testWidgets('first run sets up a profile and opens Home', (t) async {
     size(t, 390, 1600);
     final (r, s) = await start(t, setUp: false);
@@ -154,7 +164,7 @@ void main() {
     testWidgets('inner screens lay out at ${w.toInt()} wide, text x$text', (t) async {
       size(t, w, h, text);
       final (r, s) = await start(t, logged: true);
-      final food = (await t.runAsync(() => r.foods.search(query: 'chapati')))!.single;
+      final food = (await t.runAsync(() => r.foods.search(query: 'biryani, chicken')))!.first;
       final screens = <Widget>[
         const FoodLogScreen(),
         const FoodDatabaseScreen(),
@@ -174,6 +184,7 @@ void main() {
         DetailsScreen(profile: s.profile!),
         WorkoutSessionScreen(session: twelveWeekProgram.first.sessions.first),
         const ExerciseLibraryScreen(),
+        const AccuracyScreen(),
         ExerciseDetailScreen(exercise: exerciseLibrary.first),
       ];
       for (final x in screens) {
