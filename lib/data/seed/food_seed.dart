@@ -289,6 +289,13 @@ Future<void> syncSeedFoods(DatabaseExecutor db) async {
         'grams': u.value,
         'typical': 1,
       }, conflictAlgorithm: ConflictAlgorithm.ignore);
+      // Weights from version 1 were our guesses, not the user's own.
+      await db.update(
+        'serving_units',
+        {'typical': 1},
+        where: 'food_id = ? AND label = ? AND grams = ?',
+        whereArgs: [id, u.key, u.value],
+      );
     }
   }
 }

@@ -122,7 +122,9 @@ void main() {
       ]) {
         expect(names(q).take(6), contains(want), reason: q);
       }
-      expect(names('birayni pulav').any((n) => n.startsWith('Pulao')), isTrue);
+      final both = names('birayni pulav');
+      expect(both.any((n) => n.startsWith('Pulao')), isTrue);
+      expect(both.any((n) => n.startsWith('Biryani')), isTrue);
     });
 
     test('exact names come first and nonsense finds nothing', () {

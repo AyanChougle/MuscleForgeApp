@@ -78,7 +78,7 @@ void main() {
     );
     await r.foods.archive(id);
     expect((await r.logs.forDay(day)).single.nutrients.calories, 425);
-    expect(await r.foods.search(query: 'my bar'), isEmpty);
+    expect((await r.foods.search(query: 'my bar')).any((f) => f.id == id), isFalse);
   });
 
   test('past days keep the target they had', () async {
@@ -148,7 +148,7 @@ void main() {
 
   test('search handles symbols and food preferences', () async {
     expect(await r.foods.search(query: '%'), isEmpty);
-    expect(await r.foods.search(query: "o'"), isEmpty);
+    expect(await r.foods.search(query: "'"), isEmpty);
     final veg = await r.foods.search(hiddenCategories: hiddenCategoriesFor('vegetarian'), limit: 500);
     expect(veg.any((f) => f.category == 'Meat and fish' || f.category == 'Eggs'), isFalse);
   });

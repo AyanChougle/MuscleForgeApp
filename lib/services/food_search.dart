@@ -25,9 +25,9 @@ List<Food> searchFoods(String query, List<Food> foods) {
   }
   // Keep only foods that match as many words as the best one does.
   final best = scored.where((s) => s.$1 == bestHits).toList();
-  // When something matches properly, leave the near spellings out.
+  // When something matches every word properly, leave near spellings out.
   final clean = best.where((s) => s.$2 < _near * 1000).toList();
-  final out = clean.isEmpty ? best : clean;
+  final out = clean.isEmpty || bestHits < words.length ? best : clean;
   out.sort((a, b) => a.$2.compareTo(b.$2));
   return [for (final s in out) s.$3];
 }
