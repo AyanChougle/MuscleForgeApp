@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../core/dates.dart';
 import '../../core/format.dart';
 import '../../data/repositories/repos.dart';
-import '../../models/profile.dart';
 import '../../services/calorie_check.dart';
 import '../../services/nutrition_service.dart';
 import '../../widgets/common.dart';
