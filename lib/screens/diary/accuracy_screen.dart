@@ -34,7 +34,6 @@ class AccuracyScreen extends StatelessWidget {
         SectionTitle('From roughest to closest'),
         RowCard(
           children: [
-            InfoRow(title: 'Photo estimate', subtitle: 'Often 30% or more off'),
             InfoRow(title: 'Typical plate or katori', subtitle: 'About 20 to 30% off for cooked dishes'),
             InfoRow(title: 'Weighed, typical dish', subtitle: 'About 15 to 25% off, because recipes vary'),
             InfoRow(title: 'Your own recipe, weighed', subtitle: 'About 10% off'),

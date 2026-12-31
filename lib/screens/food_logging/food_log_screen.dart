@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/ids.dart';
 import '../../data/repositories/repos.dart';
 import '../../models/food_log.dart';
+import '../../services/recognition_service.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_view.dart';
 import '../food_database/custom_food_screen.dart';
@@ -134,7 +135,8 @@ class _FoodLogScreenState extends State<FoodLogScreen> {
                   label: const Text('Speak meal'),
                 ),
               ),
-              Expanded(
+              if (context.read<FoodRecognitionService>().isConfigured)
+                Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => open<void>(context, PhotoScreen(meal: _meal, day: _day)),
                   icon: const Icon(Icons.photo_camera_outlined),

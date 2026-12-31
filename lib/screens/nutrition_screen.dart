@@ -70,7 +70,7 @@ class _PlanState extends State<_Plan> {
           ),
         ),
         for (final m in plan.meals) MealCard(m),
-        const Note('This is a sample plan. Costs are rough estimates in US dollars.'),
+        const Note('Values are typical estimates. Swap meals freely and log what you actually eat.'),
       ],
     );
   }
@@ -151,8 +151,7 @@ class MealCard extends StatelessWidget {
         leading: ExcludeSemantics(child: Text(meal.emoji, style: const TextStyle(fontSize: 28))),
         title: Text(meal.name, style: bold),
         subtitle: Note(
-          '${meal.calories} kcal, ${whole(meal.proteinG)} g protein, ${meal.prepMinutes} min, '
-          'about \$${meal.estimatedCost.toStringAsFixed(2)}',
+          '${meal.calories} kcal, ${whole(meal.proteinG)} g protein, ${meal.prepMinutes} min',
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,

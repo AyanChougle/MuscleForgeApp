@@ -3,8 +3,7 @@ import '../models/workout.dart';
 
 const programLength = 12;
 
-/// Sessions written so far. Weeks without their own content repeat the last one.
-final List<WeeklyProgram> writtenWeeks = [
+final List<WeeklyProgram> twelveWeekProgram = [
   // ─── WEEKS 1–4: FOUNDATION ───
   const WeeklyProgram(
     weekNumber: 1,
@@ -159,7 +158,7 @@ final List<WeeklyProgram> writtenWeeks = [
     weekNumber: 4,
     phase: 'Foundation — Deload',
     phaseDescription:
-        'Deload week: reduce sets by 40%. This is NOT optional laziness — it\'s when your '
+        'Deload week: two sets per exercise instead of three. This is NOT optional laziness — it\'s when your '
         'nervous system recovers and consolidates strength gains. You\'ll come back stronger.',
     sessions: [
       WorkoutSession(
@@ -168,6 +167,7 @@ final List<WeeklyProgram> writtenWeeks = [
         focus: 'Active Recovery',
         week: 4,
         day: 1,
+        sets: 2,
         exerciseIds: ['pushup_standard', 'pike_pushup', 'plank'],
         estimatedMinutes: 20,
       ),
@@ -177,6 +177,7 @@ final List<WeeklyProgram> writtenWeeks = [
         focus: 'Active Recovery',
         week: 4,
         day: 2,
+        sets: 2,
         exerciseIds: ['inverted_row', 'squat_bodyweight', 'dead_bug'],
         estimatedMinutes: 20,
       ),
@@ -244,36 +245,319 @@ final List<WeeklyProgram> writtenWeeks = [
       ),
     ],
   ),
-];
 
-/// Every week of the programme. Repeated weeks get their own session IDs, so
-/// they can be completed again.
-final List<WeeklyProgram> twelveWeekProgram = [
-  ...writtenWeeks,
-  for (var w = writtenWeeks.length + 1; w <= programLength; w++) _repeat(writtenWeeks.last, w),
+  const WeeklyProgram(
+    weekNumber: 6,
+    phase: 'Build',
+    phaseDescription: 'Same movements in new orders. Aim for one more rep per set than last week, with clean form.',
+    sessions: [
+      WorkoutSession(
+        id: 'w6_d1',
+        name: 'Push Strength',
+        focus: 'Chest, Shoulders & Triceps',
+        week: 6,
+        day: 1,
+        sets: 3,
+        exerciseIds: ['pushup_diamond', 'pushup_decline', 'pike_pushup', 'pushup_standard', 'plank'],
+        estimatedMinutes: 31,
+      ),
+      WorkoutSession(
+        id: 'w6_d2',
+        name: 'Pull & Core',
+        focus: 'Back & Core',
+        week: 6,
+        day: 2,
+        sets: 4,
+        exerciseIds: ['inverted_row', 'superman', 'dead_bug', 'plank'],
+        estimatedMinutes: 28,
+      ),
+      WorkoutSession(
+        id: 'w6_d3',
+        name: 'Leg Day',
+        focus: 'Legs & Glutes',
+        week: 6,
+        day: 3,
+        sets: 3,
+        exerciseIds: ['bulgarian_split', 'squat_bodyweight', 'mountain_climber', 'dead_bug'],
+        estimatedMinutes: 23,
+      ),
+      WorkoutSession(
+        id: 'w6_d4',
+        name: 'Full Body Conditioning',
+        focus: 'Conditioning',
+        week: 6,
+        day: 4,
+        sets: 3,
+        exerciseIds: ['burpee', 'pushup_decline', 'inverted_row', 'squat_bodyweight', 'mountain_climber'],
+        estimatedMinutes: 31,
+      ),
+    ],
+  ),
+  const WeeklyProgram(
+    weekNumber: 7,
+    phase: 'Build',
+    phaseDescription: 'The biggest week of this phase: four sets on the main days. Sleep well and eat to your target.',
+    sessions: [
+      WorkoutSession(
+        id: 'w7_d1',
+        name: 'Push Volume',
+        focus: 'Chest, Shoulders & Triceps',
+        week: 7,
+        day: 1,
+        sets: 4,
+        exerciseIds: ['pushup_decline', 'pushup_diamond', 'pike_pushup', 'plank'],
+        estimatedMinutes: 33,
+      ),
+      WorkoutSession(
+        id: 'w7_d2',
+        name: 'Pull & Legs Volume',
+        focus: 'Back & Legs',
+        week: 7,
+        day: 2,
+        sets: 4,
+        exerciseIds: ['inverted_row', 'bulgarian_split', 'superman', 'dead_bug'],
+        estimatedMinutes: 31,
+      ),
+      WorkoutSession(
+        id: 'w7_d3',
+        name: 'Shoulders & Arms',
+        focus: 'Shoulders & Triceps',
+        week: 7,
+        day: 3,
+        sets: 3,
+        exerciseIds: ['pike_pushup', 'pushup_diamond', 'inverted_row', 'plank'],
+        estimatedMinutes: 25,
+      ),
+      WorkoutSession(
+        id: 'w7_d4',
+        name: 'Leg Conditioning',
+        focus: 'Legs & Conditioning',
+        week: 7,
+        day: 4,
+        sets: 3,
+        exerciseIds: ['squat_bodyweight', 'bulgarian_split', 'burpee', 'mountain_climber'],
+        estimatedMinutes: 25,
+      ),
+    ],
+  ),
+  const WeeklyProgram(
+    weekNumber: 8,
+    phase: 'Build, lighter week',
+    phaseDescription: 'Two sets per exercise. Recover, then test yourself against the week 8 milestone.',
+    sessions: [
+      WorkoutSession(
+        id: 'w8_d1',
+        name: 'Light Push',
+        focus: 'Recovery',
+        week: 8,
+        day: 1,
+        sets: 2,
+        exerciseIds: ['pushup_standard', 'pike_pushup', 'plank'],
+        estimatedMinutes: 13,
+      ),
+      WorkoutSession(
+        id: 'w8_d2',
+        name: 'Light Pull & Legs',
+        focus: 'Recovery',
+        week: 8,
+        day: 2,
+        sets: 2,
+        exerciseIds: ['inverted_row', 'bulgarian_split', 'dead_bug'],
+        estimatedMinutes: 13,
+      ),
+      WorkoutSession(
+        id: 'w8_d3',
+        name: 'Milestone Check',
+        focus: 'Decline Push-Ups, Split Squats & Plank',
+        week: 8,
+        day: 3,
+        sets: 2,
+        exerciseIds: ['pushup_decline', 'bulgarian_split', 'plank'],
+        estimatedMinutes: 13,
+      ),
+    ],
+  ),
+  const WeeklyProgram(
+    weekNumber: 9,
+    phase: 'Intensify',
+    phaseDescription: 'Slow every lowering phase to 3 seconds. Stop each set with 1 or 2 good reps left.',
+    sessions: [
+      WorkoutSession(
+        id: 'w9_d1',
+        name: 'Slow Push',
+        focus: 'Chest & Triceps',
+        week: 9,
+        day: 1,
+        sets: 3,
+        exerciseIds: ['pushup_diamond', 'pushup_decline', 'pushup_standard', 'plank'],
+        estimatedMinutes: 24,
+      ),
+      WorkoutSession(
+        id: 'w9_d2',
+        name: 'Slow Pull & Core',
+        focus: 'Back & Core',
+        week: 9,
+        day: 2,
+        sets: 4,
+        exerciseIds: ['inverted_row', 'superman', 'dead_bug', 'plank'],
+        estimatedMinutes: 28,
+      ),
+      WorkoutSession(
+        id: 'w9_d3',
+        name: 'Single-Leg Strength',
+        focus: 'Legs & Glutes',
+        week: 9,
+        day: 3,
+        sets: 4,
+        exerciseIds: ['bulgarian_split', 'squat_bodyweight', 'dead_bug'],
+        estimatedMinutes: 23,
+      ),
+      WorkoutSession(
+        id: 'w9_d4',
+        name: 'Shoulders & Engine',
+        focus: 'Shoulders & Conditioning',
+        week: 9,
+        day: 4,
+        sets: 3,
+        exerciseIds: ['pike_pushup', 'burpee', 'mountain_climber'],
+        estimatedMinutes: 20,
+      ),
+    ],
+  ),
+  const WeeklyProgram(
+    weekNumber: 10,
+    phase: 'Intensify',
+    phaseDescription: 'Four sets of the hardest push and leg work. Keep the full rest between sets.',
+    sessions: [
+      WorkoutSession(
+        id: 'w10_d1',
+        name: 'Heavy Push',
+        focus: 'Chest, Shoulders & Triceps',
+        week: 10,
+        day: 1,
+        sets: 4,
+        exerciseIds: ['pushup_diamond', 'pike_pushup', 'pushup_decline', 'plank'],
+        estimatedMinutes: 33,
+      ),
+      WorkoutSession(
+        id: 'w10_d2',
+        name: 'Heavy Pull',
+        focus: 'Back & Core',
+        week: 10,
+        day: 2,
+        sets: 4,
+        exerciseIds: ['inverted_row', 'superman', 'dead_bug'],
+        estimatedMinutes: 21,
+      ),
+      WorkoutSession(
+        id: 'w10_d3',
+        name: 'Heavy Legs',
+        focus: 'Legs & Glutes',
+        week: 10,
+        day: 3,
+        sets: 4,
+        exerciseIds: ['bulgarian_split', 'squat_bodyweight', 'mountain_climber'],
+        estimatedMinutes: 23,
+      ),
+      WorkoutSession(
+        id: 'w10_d4',
+        name: 'Full Body Circuit',
+        focus: 'Conditioning',
+        week: 10,
+        day: 4,
+        sets: 3,
+        exerciseIds: ['burpee', 'pushup_standard', 'inverted_row', 'squat_bodyweight', 'mountain_climber'],
+        estimatedMinutes: 30,
+      ),
+    ],
+  ),
+  const WeeklyProgram(
+    weekNumber: 11,
+    phase: 'Intensify',
+    phaseDescription: 'Peak week. Match last week, then add reps where you can.',
+    sessions: [
+      WorkoutSession(
+        id: 'w11_d1',
+        name: 'Peak Push',
+        focus: 'Chest, Shoulders & Triceps',
+        week: 11,
+        day: 1,
+        sets: 4,
+        exerciseIds: ['pushup_diamond', 'pushup_decline', 'pike_pushup', 'pushup_standard', 'plank'],
+        estimatedMinutes: 40,
+      ),
+      WorkoutSession(
+        id: 'w11_d2',
+        name: 'Peak Pull & Legs',
+        focus: 'Back & Legs',
+        week: 11,
+        day: 2,
+        sets: 4,
+        exerciseIds: ['inverted_row', 'bulgarian_split', 'superman', 'squat_bodyweight'],
+        estimatedMinutes: 32,
+      ),
+      WorkoutSession(
+        id: 'w11_d3',
+        name: 'Arms & Core',
+        focus: 'Triceps, Back & Core',
+        week: 11,
+        day: 3,
+        sets: 3,
+        exerciseIds: ['pushup_diamond', 'inverted_row', 'dead_bug', 'plank'],
+        estimatedMinutes: 23,
+      ),
+      WorkoutSession(
+        id: 'w11_d4',
+        name: 'Peak Conditioning',
+        focus: 'Conditioning',
+        week: 11,
+        day: 4,
+        sets: 3,
+        exerciseIds: ['burpee', 'mountain_climber', 'squat_bodyweight', 'pushup_decline'],
+        estimatedMinutes: 24,
+      ),
+    ],
+  ),
+  const WeeklyProgram(
+    weekNumber: 12,
+    phase: 'Intensify, final week',
+    phaseDescription: 'Two lighter days, then your final test. Compare it with week 1.',
+    sessions: [
+      WorkoutSession(
+        id: 'w12_d1',
+        name: 'Light Push',
+        focus: 'Recovery',
+        week: 12,
+        day: 1,
+        sets: 2,
+        exerciseIds: ['pushup_standard', 'pike_pushup', 'dead_bug'],
+        estimatedMinutes: 13,
+      ),
+      WorkoutSession(
+        id: 'w12_d2',
+        name: 'Light Pull & Legs',
+        focus: 'Recovery',
+        week: 12,
+        day: 2,
+        sets: 2,
+        exerciseIds: ['inverted_row', 'squat_bodyweight', 'plank'],
+        estimatedMinutes: 12,
+      ),
+      WorkoutSession(
+        id: 'w12_d3',
+        name: 'Final Test',
+        focus: 'Full Body',
+        week: 12,
+        day: 3,
+        sets: 2,
+        exerciseIds: ['pushup_diamond', 'inverted_row', 'bulgarian_split', 'plank'],
+        estimatedMinutes: 18,
+      ),
+    ],
+  ),
 ];
 
 String phaseOf(int week) => week <= 4 ? 'Foundation' : (week <= 8 ? 'Build' : 'Intensify');
-
-WeeklyProgram _repeat(WeeklyProgram source, int week) => WeeklyProgram(
-  weekNumber: week,
-  phase: phaseOf(week),
-  phaseDescription:
-      'This week repeats the week ${source.weekNumber} sessions. '
-      'Add reps, slow the tempo or shorten the rest to keep progressing.',
-  sessions: [
-    for (final s in source.sessions)
-      WorkoutSession(
-        id: 'w${week}_d${s.day}',
-        name: s.name,
-        focus: s.focus,
-        week: week,
-        day: s.day,
-        exerciseIds: s.exerciseIds,
-        estimatedMinutes: s.estimatedMinutes,
-      ),
-  ],
-);
 
 // Progression milestones
 final List<Map<String, dynamic>> progressionMilestones = [

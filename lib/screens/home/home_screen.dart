@@ -8,6 +8,7 @@ import '../../models/app_state.dart';
 import '../../models/food_log.dart';
 import '../../models/workout.dart';
 import '../../services/day_service.dart';
+import '../../services/recognition_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/data_view.dart';
@@ -258,7 +259,8 @@ class _Actions extends StatelessWidget {
       Row(
         spacing: 8,
         children: [
-          Expanded(
+          if (context.read<FoodRecognitionService>().isConfigured)
+            Expanded(
             child: OutlinedButton.icon(
               onPressed: () => open<void>(context, const PhotoScreen()),
               icon: const Icon(Icons.photo_camera_outlined),

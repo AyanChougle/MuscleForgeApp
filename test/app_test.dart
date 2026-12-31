@@ -80,6 +80,15 @@ Future<(Repos, AppState)> start(WidgetTester t, {bool setUp = true, bool logged 
 }
 
 void main() {
+  testWidgets('photo buttons stay hidden until a server is set', (t) async {
+    size(t, 390, 1800);
+    final (r, s) = await start(t);
+    await t.pumpWidget(wrap(r, s, const MuscleForgeApp()));
+    await settle(t);
+    expect(find.text('Voice log'), findsOneWidget);
+    expect(find.text('Scan meal'), findsNothing);
+  });
+
   testWidgets('first run sets up a profile and opens Home', (t) async {
     size(t, 390, 1600);
     final (r, s) = await start(t, setUp: false);

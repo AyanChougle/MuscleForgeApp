@@ -21,6 +21,18 @@ void main() {
     final ids = [for (final w in twelveWeekProgram) ...w.sessions.map((s) => s.id)];
     expect(ids.toSet().length, ids.length);
     expect(twelveWeekProgram.every((w) => w.sessions.isNotEmpty), isTrue);
+    for (final w in twelveWeekProgram) {
+      expect(w.sessions.length, lessThanOrEqualTo(4), reason: 'week ${w.weekNumber} leaves rest days');
+      for (final (i, s) in w.sessions.indexed) {
+        expect((s.week, s.day), (w.weekNumber, i + 1), reason: s.id);
+        expect(s.exerciseIds.toSet().length, s.exerciseIds.length, reason: s.id);
+        expect(s.sets ?? 3, inInclusiveRange(2, 4), reason: s.id);
+        expect(s.estimatedMinutes, inInclusiveRange(10, 60), reason: s.id);
+      }
+    }
+    // Each week trains something different, rather than repeating one.
+    String plan(int w) => twelveWeekProgram[w].sessions.map((s) => s.exerciseIds.join()).join();
+    expect({for (var w = 0; w < 12; w++) plan(w)}.length, 12);
   });
 
   test('no planned day repeats a meal, and every library meal is used', () {

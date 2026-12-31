@@ -138,8 +138,8 @@ class _DiaryScreenState extends State<DiaryScreen> {
                 onTap: () => open<void>(context, const AccuracyScreen()),
               ),
               for (final (i, t, s) in const [
-                (0, 'Weekly meal plan', 'A sample 7-day plan'),
-                (1, 'Meal library', '7 meals with steps and cost'),
+                (0, 'Weekly meal plan', '7 days of high-protein meals'),
+                (1, 'Meal library', '7 meals with ingredients and steps'),
                 (2, 'Nutrition science', '5 short reads'),
               ])
                 InfoRow(

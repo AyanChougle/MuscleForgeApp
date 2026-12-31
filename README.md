@@ -12,7 +12,7 @@ Home workouts, food logging and progress tracking for building muscle. Flutter, 
 - **Reminders:** meals and protein, with quiet hours
 - **Backup:** one JSON file, plus CSV export of the diary and weights
 
-Photo recognition needs a server. See below.
+Photo recognition is off until you connect a server. See below.
 
 ## Run it
 
@@ -34,6 +34,10 @@ Android build moves to Android Gradle plugin 9.
    `keytool -genkey -v -keystore android/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
 2. Copy `android/key.properties.example` to `android/key.properties` and fill it in. Git ignores both files.
 3. Run `flutter build appbundle --release`
+
+GitHub Actions can sign too. Add these repository secrets, and each push builds a signed Play Store bundle:
+`ANDROID_KEYSTORE_BASE64` (the keystore file as base64), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD` and
+`ANDROID_KEY_ALIAS`.
 
 Without `key.properties`, release builds use debug keys, which the Play Store rejects. The application ID is
 `com.vertexzentara.muscleforge` and cannot change after the first release.
@@ -68,7 +72,7 @@ trend and can suggest a new target.
 
 ## Photo recognition
 
-Build with your server address to switch it on:
+The camera buttons stay hidden until you build with your server address:
 
 ```bash
 flutter build apk --dart-define=FOOD_API_URL=https://api.example.com

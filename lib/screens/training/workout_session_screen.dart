@@ -33,7 +33,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
   bool _saving = false, _saved = false;
 
   int get _sets => _done.fold(0, (a, b) => a + b);
-  int get _total => _exercises.fold(0, (a, e) => a + (e.sets ?? 3));
+  int get _total => _exercises.fold(0, (a, e) => a + _setsOf(e));
+  int _setsOf(Exercise e) => widget.session.sets ?? e.sets ?? 3;
   Duration get _elapsed => _started == null ? Duration.zero : DateTime.now().difference(_started!);
   int get _rest {
     final r = _restUntil;
@@ -195,7 +196,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(e.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                Note('${e.sets ?? 3} sets of ${e.reps}, rest ${e.restSeconds} s'),
+                Note('${_setsOf(e)} sets of ${e.reps}, rest ${e.restSeconds} s'),
               ],
             ),
           ),
@@ -208,7 +209,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       Row(
         spacing: 8,
         children: [
-          for (var s = 0; s < (e.sets ?? 3); s++)
+          for (var s = 0; s < _setsOf(e); s++)
             Expanded(
               child: Semantics(
                 button: true,
